@@ -5,6 +5,7 @@ import { ThemeProvider, useTheme } from "next-themes";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/features/auth/auth-provider";
 import { THEME_STORAGE_KEY } from "@/features/settings/appearance";
 import { useAppearance, useEffectiveMotion } from "@/features/settings/appearance-store";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -40,10 +41,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
     >
       <ThemeSync />
       <MotionPolicy>
-        <TooltipProvider delayDuration={250}>
-          {children}
-          <Toaster position="bottom-right" closeButton />
-        </TooltipProvider>
+        <AuthProvider>
+          <TooltipProvider delayDuration={250}>
+            {children}
+            <Toaster position="bottom-right" closeButton />
+          </TooltipProvider>
+        </AuthProvider>
       </MotionPolicy>
     </ThemeProvider>
   );

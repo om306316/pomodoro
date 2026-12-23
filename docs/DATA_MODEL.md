@@ -96,15 +96,26 @@ Derived aggregates maintained in the **same atomic batch** as every session
 create, correction or delete (using `increment()`), so they never need a
 separate backfill in normal operation.
 
-| Field               | Type                | Notes                                   |
-| ------------------- | ------------------- | --------------------------------------- |
-| `dateKey`           | string              | Same as document ID                     |
-| `focusMs`           | number              | Total focused time that day             |
-| `completedSessions` | number              | Count of `status == "completed"`        |
-| `partialSessions`   | number              | Count of `status == "partial"`          |
-| `byCategory`        | map<string, number> | Root category ID (or `_none`) → ms      |
-| `bySubcategory`     | map<string, number> | Selected node ID (when not a root) → ms |
-| `updatedAt`         | Timestamp           |                                         |
+| Field                | Type                | Notes                                                                             |
+| -------------------- | ------------------- | --------------------------------------------------------------------------------- |
+| `dateKey`            | string              | Same as document ID                                                               |
+| `focusMs`            | number              | Total focused time that day (the only source for overall time)                    |
+| `completedSessions`  | number              | Count of `status == "completed"` (any mode, incl. manual)                         |
+| `completedPomodoros` | number              | Count of completed sessions with `mode == "pomodoro"`                             |
+| `partialSessions`    | number              | Count of `status == "partial"`                                                    |
+| `byCategory`         | map<string, number> | Root category ID _at record time_ (or `_none`) → ms                               |
+| `bySubcategory`      | map<string, number> | Selected node ID (when not a root) → ms                                           |
+| `byNode`             | map<string, number> | **Every** node on the session's historical `categoryPath` → ms (inclusive totals) |
+| `updatedAt`          | Timestamp           |                                                                                   |
+
+`byNode` exists so goals on intermediate nodes work: a 30-minute session on
+Company Preparation › Amazon › DSA adds 30 minutes to each of the three nodes.
+Each node's value is an inclusive total for its subtree, while overall study
+time is always read from `focusMs` — node totals are never summed together, so
+nothing is double-counted. Credit follows the path stored on the session (its
+historical path), so moving a category later does not rewrite past goal
+progress. Corrections subtract the old path and add the new one in the same
+batch; "Rebuild statistics" recomputes all maps from each session's stored path.
 
 Reads: the dashboard, heatmap, analytics and weekly report subscribe to this
 collection once (≈ one small document per active day). If anything ever
@@ -126,7 +137,7 @@ migrations.
                 longBreakInterval: 4, autoStartBreaks: false, autoStartFocus: false,
                 presets: [{ id, label, minutes, categoryId | null }] },
   sound:      { enabled: true, volume: 0.6, focusSound: SoundId, breakSound: SoundId,
-                ambient: { kind: "rain" | "fireplace" | "white" | "forest",
+                ambient: { kind: "rain" | "fireplace" | "forest" | "white" | "ocean",
                            enabled: false, volume: 0.4 } },
   notifications: { browser: false, goalReached: true, streakMilestones: true },
   productivity: { dailyTargetMinutes: 240, weeklyTargetMinutes: 1200,

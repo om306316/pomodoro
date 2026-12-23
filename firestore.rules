@@ -1,0 +1,212 @@
+rules_version = '2';
+
+// FocusFlow security rules. Every document lives under users/{uid} and is only
+// readable/writable by that user. Writes are validated for shape, types and
+// immutability. See docs/DATA_MODEL.md for the schema.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isStr(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function isNullableStr(value, min, max) {
+      return value == null || isStr(value, min, max);
+    }
+
+    function isDateKey(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function onlyKeys(keys) {
+      return incoming().keys().hasOnly(keys);
+    }
+
+    function hasKeys(keys) {
+      return incoming().keys().hasAll(keys);
+    }
+
+    function changedKeys() {
+      return incoming().diff(resource.data).affectedKeys();
+    }
+
+    function keepsKeys(keys) {
+      return !changedKeys().hasAny(keys);
+    }
+
+    function stampedCreate() {
+      return incoming().createdAt == request.time && incoming().updatedAt == request.time;
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && validProfile() && incoming().createdAt == request.time;
+      allow update: if isOwner(uid) && validProfile() && keepsKeys(['createdAt']);
+      allow delete: if false;
+
+      function validProfile() {
+        let d = incoming();
+        return onlyKeys(['displayName', 'email', 'photoURL', 'createdAt', 'lastSignInAt'])
+          && hasKeys(['createdAt', 'lastSignInAt'])
+          && isNullableStr(d.get('displayName', null), 0, 200)
+          && isNullableStr(d.get('email', null), 0, 320)
+          && isNullableStr(d.get('photoURL', null), 0, 2048)
+          && d.createdAt is timestamp
+          && d.lastSignInAt is timestamp;
+      }
+
+      // ---------------------------------------------------------------- categories
+      match /categories/{categoryId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && validCategory() && stampedCreate()
+          && incoming().deletedAt == null;
+        allow update: if isOwner(uid) && validCategory()
+          && incoming().updatedAt == request.time && keepsKeys(['createdAt']);
+        // The app soft-deletes (deletedAt); hard deletes are allowed for data cleanup.
+        allow delete: if isOwner(uid);
+
+        function validCategory() {
+          let d = incoming();
+          let depth = d.ancestorIds.size();
+          return onlyKeys(['name', 'description', 'color', 'icon', 'parentId', 'ancestorIds',
+              'order', 'targetHours', 'targetPeriod', 'isActive', 'createdAt', 'updatedAt',
+              'deletedAt'])
+            && hasKeys(['name', 'description', 'color', 'icon', 'parentId', 'ancestorIds',
+              'order', 'targetHours', 'targetPeriod', 'isActive', 'createdAt', 'updatedAt',
+              'deletedAt'])
+            && isStr(d.name, 1, 60)
+            && isStr(d.description, 0, 500)
+            && d.color is string && d.color.matches('^#[0-9a-fA-F]{6}$')
+            && isStr(d.icon, 1, 40)
+            && d.ancestorIds is list && depth <= 3
+            && !(categoryId in d.ancestorIds)
+            && (d.parentId == null
+                  ? depth == 0
+                  : (isStr(d.parentId, 1, 128) && d.parentId != categoryId
+                      && depth > 0 && d.ancestorIds[depth - 1] == d.parentId))
+            && d.order is number
+            && (d.targetHours == null
+                  || (d.targetHours is number && d.targetHours > 0 && d.targetHours <= 1000))
+            && d.targetPeriod in ['day', 'week', 'month']
+            && d.isActive is bool
+            && (d.deletedAt == null || d.deletedAt is timestamp);
+        }
+      }
+
+      // ------------------------------------------------------------------ sessions
+      match /sessions/{sessionId} {
+        allow read: if isOwner(uid);
+        // A session can only be created once (re-sending a create is an update that
+        // changes createdAt and is rejected), so recording is idempotent.
+        allow create: if isOwner(uid) && validSession() && stampedCreate()
+          && incoming().correctedAt == null;
+        allow update: if isOwner(uid) && validSession()
+          && incoming().updatedAt == request.time
+          && keepsKeys(['userId', 'type', 'mode', 'source', 'configuredMs', 'createdAt'])
+          && (changedKeys().hasOnly(['notes', 'updatedAt'])
+              || incoming().correctedAt == request.time);
+        allow delete: if isOwner(uid);
+
+        function validSession() {
+          let d = incoming();
+          let spanMs = d.endedAt.toMillis() - d.startedAt.toMillis();
+          return onlyKeys(['userId', 'type', 'mode', 'status', 'categoryId', 'subcategoryId',
+              'categoryPath', 'categoryNames', 'startedAt', 'endedAt', 'focusedMs',
+              'configuredMs', 'pausedMs', 'dateKey', 'notes', 'source', 'createdAt',
+              'updatedAt', 'correctedAt'])
+            && hasKeys(['userId', 'type', 'mode', 'status', 'categoryId', 'subcategoryId',
+              'categoryPath', 'categoryNames', 'startedAt', 'endedAt', 'focusedMs',
+              'configuredMs', 'pausedMs', 'dateKey', 'notes', 'source', 'createdAt',
+              'updatedAt', 'correctedAt'])
+            && d.userId == uid
+            && d.type == 'focus'
+            && d.mode in ['pomodoro', 'custom', 'manual']
+            && d.status in ['completed', 'partial']
+            && d.source in ['timer', 'manual']
+            && isNullableStr(d.categoryId, 1, 128)
+            && isNullableStr(d.subcategoryId, 1, 128)
+            && d.categoryPath is list && d.categoryPath.size() <= 4
+            && d.categoryNames is list && d.categoryNames.size() == d.categoryPath.size()
+            && d.startedAt is timestamp
+            && d.endedAt is timestamp
+            && spanMs >= 0 && spanMs <= 86400000
+            && d.endedAt <= request.time + duration.value(10, 'm')
+            && d.focusedMs is number && d.focusedMs >= 0 && d.focusedMs <= spanMs + 1000
+            && d.configuredMs is number && d.configuredMs >= 0 && d.configuredMs <= 86400000
+            && d.pausedMs is number && d.pausedMs >= 0
+            && isDateKey(d.dateKey)
+            && isStr(d.notes, 0, 2000)
+            && (d.correctedAt == null || d.correctedAt is timestamp);
+        }
+      }
+
+      // ----------------------------------------------------------- daily summaries
+      match /dailySummaries/{dateKey} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validSummary();
+        allow delete: if isOwner(uid);
+
+        function validSummary() {
+          let d = incoming();
+          return onlyKeys(['dateKey', 'focusMs', 'completedSessions', 'completedPomodoros',
+              'partialSessions', 'byCategory', 'bySubcategory', 'byNode', 'updatedAt'])
+            && isDateKey(dateKey) && d.dateKey == dateKey
+            && d.focusMs is number
+            && d.completedSessions is number
+            && d.get('completedPomodoros', 0) is number
+            && d.partialSessions is number
+            && d.byCategory is map
+            && d.bySubcategory is map
+            && d.get('byNode', {}) is map
+            && d.updatedAt == request.time;
+        }
+      }
+
+      // ------------------------------------------------------------------ settings
+      match /settings/{docId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && docId == 'preferences' && validSettings();
+        allow delete: if isOwner(uid);
+
+        function validSettings() {
+          let d = incoming();
+          return onlyKeys(['appearance', 'timer', 'sound', 'notifications', 'productivity',
+              'updatedAt'])
+            && d.get('appearance', {}) is map
+            && d.get('timer', {}) is map
+            && d.get('sound', {}) is map
+            && d.get('notifications', {}) is map
+            && d.get('productivity', {}) is map
+            && d.updatedAt == request.time;
+        }
+      }
+
+      // ------------------------------------------------------------------- journal
+      match /journal/{dateKey} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && validEntry() && stampedCreate();
+        allow update: if isOwner(uid) && validEntry()
+          && incoming().updatedAt == request.time && keepsKeys(['createdAt']);
+        allow delete: if isOwner(uid);
+
+        function validEntry() {
+          let d = incoming();
+          return onlyKeys(['dateKey', 'learned', 'accomplished', 'tomorrow', 'createdAt',
+              'updatedAt'])
+            && isDateKey(dateKey) && d.dateKey == dateKey
+            && isStr(d.learned, 0, 4000)
+            && isStr(d.accomplished, 0, 4000)
+            && isStr(d.tomorrow, 0, 4000);
+        }
+      }
+    }
+  }
+}

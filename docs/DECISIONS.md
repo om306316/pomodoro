@@ -87,7 +87,8 @@ a streak, but studying on one still extends it.
 
 ### D-012 Synthesized audio
 
-All chimes and ambient soundscapes (rain, fireplace, white noise, forest) are
+All chimes and ambient soundscapes (rain, fireplace, forest, white noise,
+ocean waves) are
 synthesized with the Web Audio API — no third-party audio files, no licensing
 questions, no network fetches. Users can pick a custom audio file per event;
 it is stored only on that device (IndexedDB).
@@ -99,20 +100,59 @@ Firestore has no full-text search. History loads sessions for a date window
 in memory.
 
 ### D-014 Local Java for emulators
-The Firestore emulator needs Java 21+. On the development machine a portable
-Temurin JDK was unpacked into the user profile (no system install, no PATH
-change); scripts locate Java via `JAVA_HOME` or `PATH`. CI uses
-`actions/setup-java`.
+
+The Firestore emulator needs a JDK, and firebase-tools warns that versions
+below 25 will soon be unsupported. Temurin has no Windows ARM64 build of JDK 25,
+so the development machine uses a portable Microsoft Build of OpenJDK 25
+(aarch64) unpacked in the user profile (no system install, no PATH change).
+`scripts/firebase.mjs` puts `$JAVA_HOME/bin` first on PATH when `JAVA_HOME` is
+set. CI uses `actions/setup-java` with Temurin 25.
 
 ### D-015 Windows static-export workaround
+
 Next.js 16.5.2 writes segment-prefetch files into nested folders on Windows
 (it only normalizes `/`, not `\`), so the client router's prefetch requests
 404 when the export is served locally. `scripts/fix-export-segments.mjs` runs
 as `postbuild` and flattens them; on Linux/macOS (CI, deploys) it is a no-op.
 
 ### D-016 Typography and identity
+
 Geist (UI) + Geist Mono (numbers) + Instrument Serif (display accents) give
 FocusFlow an editorial, calm feel distinct from stock dashboard templates.
-The hourglass brand mark and a warm "sand" accent tie the identity to the
-passage of time; violet/electric-blue gradients are reserved for the brand
-mark, timer ring and active states.
+The hourglass brand mark ties the identity to the passage of time;
+violet/electric-blue gradients are reserved for the brand mark, timer and
+active states.
+
+### D-017 Pomodoro counts and intermediate-node credit in summaries
+
+`completedSessions` mixes Pomodoros, custom timers and manual entries, so daily
+summaries also keep `completedPomodoros` (completed sessions with
+`mode == "pomodoro"`), which the weekly report's "completed Pomodoro sessions"
+uses. Summaries also keep `byNode`: every node on the session's stored
+`categoryPath` receives the session's time, so goals on intermediate nodes
+(Company Preparation › Amazon) are credited. Node values are inclusive subtree
+totals and are never summed together; overall time always comes from
+`focusMs`. Credit follows the historical path stored on the session, so moving a
+category does not rewrite past progress; corrections and rebuilds use the
+stored paths too.
+
+### D-018 Visual experience upgrade (additive)
+
+The user's "Visual experience & advanced animation upgrade" is merged into the
+phase plan (see TASKS.md, items tagged [V-x]) without rebuilding anything.
+Consequences:
+
+- The hourglass is a **real WebGL scene** (React Three Fiber): transmission
+  glass, chrome frame and **violet** sand rendered as an instanced particle
+  system plus shader-driven sand volumes. This supersedes the earlier
+  "optional pseudo-3D, warm sand" plan. The SVG hourglass remains only as the
+  fallback for no WebGL, weak GPUs, reduced motion or 3D turned off.
+- The same persistent timestamp engine drives every view. 3D scenes _read_
+  timer progress each frame; they never own time, so frame drops cannot change
+  timer accuracy.
+- Animation libraries stay as they are: Motion for UI, R3F/Drei/three for 3D,
+  CSS for cheap effects. React Bits components are adopted only where they need
+  no extra animation library (see D-019).
+- "Ocean waves" is added to the ambient soundscapes.
+- Settings gain explicit "3D effects" and "animation intensity" controls (the
+  existing `hourglass` and `motion` settings).

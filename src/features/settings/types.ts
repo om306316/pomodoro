@@ -25,7 +25,7 @@ export type HourglassMode = (typeof HOURGLASS_MODES)[number];
 export const SOUND_IDS = ["chime", "bowl", "marimba", "bells", "custom"] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
-export const AMBIENT_KINDS = ["rain", "fireplace", "white", "forest"] as const;
+export const AMBIENT_KINDS = ["rain", "fireplace", "forest", "white", "ocean"] as const;
 export type AmbientKind = (typeof AMBIENT_KINDS)[number];
 
 export type WeekStart = 0 | 1 | 6;

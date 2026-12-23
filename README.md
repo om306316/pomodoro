@@ -11,18 +11,18 @@ Recharts, React Three Fiber and Firebase.
 
 ## Documentation
 
-| Document | Contents |
-| --- | --- |
+| Document                                     | Contents                                                    |
+| -------------------------------------------- | ----------------------------------------------------------- |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture, folder structure, runtime model, timer engine |
-| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Firestore schema, queries, security model |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log (including where the brief was ambiguous) |
-| [docs/TASKS.md](docs/TASKS.md) | Completed and pending tasks per phase |
+| [docs/DATA_MODEL.md](docs/DATA_MODEL.md)     | Firestore schema, queries, security model                   |
+| [docs/DECISIONS.md](docs/DECISIONS.md)       | Decision log (including where the brief was ambiguous)      |
+| [docs/TASKS.md](docs/TASKS.md)               | Completed and pending tasks per phase                       |
 
 ## Requirements
 
-* Node.js 22.12+ (CI uses Node 26 LTS, see `.nvmrc`)
-* npm 10+
-* Java 21+ only for the Firebase emulators (rules tests, local emulator mode)
+- Node.js 22.12+ (CI uses Node 26 LTS, see `.nvmrc`)
+- npm 10+
+- A JDK (25 recommended) only for the Firebase emulators (rules tests, local emulator mode)
 
 ## Getting started
 
@@ -31,14 +31,47 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
+Without Firebase configuration the app shows a setup screen; it never shows
+invented data. Choose one of the two modes below.
+
+### Option A — your own Firebase project
+
+1. Create a Firebase project and add a **Web app** (Project settings → Your apps).
+2. Authentication → Sign-in method → enable **Google**.
+3. Create a **Cloud Firestore** database (production mode) and deploy the rules:
+   `npx firebase deploy --only firestore:rules,firestore:indexes --project <id>`.
+4. `cp .env.example .env.local` and fill in the `NEXT_PUBLIC_FIREBASE_*` values.
+5. `npm run dev`.
+
+### Option B — local Firebase emulators (no project needed)
+
+```bash
+# .env.local
+NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-focusflow
+```
+
+```bash
+npm run emulators    # Auth :9099, Firestore :8080, Emulator UI :4000 (needs a JDK)
+npm run dev          # in a second terminal
+```
+
+Sign in through the emulator's fake Google account picker. Emulator data is
+local throw-away test data: it is persisted to `.emulator-data/` between runs,
+and the app shows an **Emulator** banner the whole time so it is never confused
+with real data. If Java is not on your `PATH`, set `JAVA_HOME`; the scripts add
+`$JAVA_HOME/bin` automatically.
+
 ## Scripts
 
-| Script | What it does |
-| --- | --- |
-| `npm run dev` | Next.js dev server (Turbopack) |
-| `npm run build` | Static production export into `out/` |
-| `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Unit and component tests (Vitest + React Testing Library) |
-| `npm run format` | Prettier |
+| Script                       | What it does                                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `npm run dev`                | Next.js dev server (Turbopack)                                                                  |
+| `npm run build`              | Static production export into `out/`                                                            |
+| `npm run lint`               | ESLint (Next.js core-web-vitals + TypeScript rules)                                             |
+| `npm run typecheck`          | `tsc --noEmit`                                                                                  |
+| `npm test`                   | Unit and component tests (Vitest + React Testing Library)                                       |
+| `npm run test:rules`         | Firestore security-rules tests inside the Firestore emulator (needs a JDK)                      |
+| `npm run emulators`          | Local Auth + Firestore emulators with persisted test data                                       |
+| `npm run format`             | Prettier                                                                                        |
 | `npm run lockfile:normalize` | Rewrite private-mirror URLs in `package-lock.json` to the public registry (see DECISIONS D-004) |
