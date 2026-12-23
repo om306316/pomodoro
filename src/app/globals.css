@@ -1,0 +1,434 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* -------------------------------------------------------------------------- */
+/* Theme tokens → Tailwind                                                     */
+/* -------------------------------------------------------------------------- */
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-sand: var(--sand);
+  --color-electric: var(--electric);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-heat-0: var(--heat-0);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Light theme                                                                */
+/* -------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light;
+  --radius: 0.75rem;
+
+  --background: #f6f6f9;
+  --surface-1: #ffffff;
+  --surface-2: #eef0f5;
+  --surface-3: #e5e8f0;
+  --foreground: #10131f;
+  --card: #ffffff;
+  --card-foreground: #10131f;
+  --popover: #ffffff;
+  --popover-foreground: #10131f;
+  --muted: #eef0f5;
+  --muted-foreground: #565d70;
+  --subtle-foreground: #7a8195;
+  --accent: #eceef5;
+  --accent-foreground: #10131f;
+  --secondary: #eceef5;
+  --secondary-foreground: #10131f;
+  --border: #e3e6ee;
+  --border-strong: #d3d7e2;
+  --input: #dfe2ea;
+  --destructive: #d23f4b;
+  --success: #138a4c;
+  --warning: #b86e00;
+  --sand: #c08a3e;
+  --electric: #2563eb;
+
+  /* Accent: violet (default) */
+  --primary: #6c3fe8;
+  --primary-foreground: #ffffff;
+  --brand: #6233dd;
+  --brand-2: #2f6bff;
+  --ring: #7c5cf0;
+
+  --chart-1: var(--primary);
+  --chart-2: #2f6bff;
+  --chart-3: #0f9b8e;
+  --chart-4: #d08a1c;
+  --chart-5: #d4467a;
+
+  --heat-0: #e9ebf2;
+  --heat-1: color-mix(in oklch, var(--primary) 28%, #eceef5);
+  --heat-2: color-mix(in oklch, var(--primary) 52%, #eceef5);
+  --heat-3: color-mix(in oklch, var(--primary) 76%, #eceef5);
+  --heat-4: var(--primary);
+
+  --sidebar: #fbfbfd;
+  --sidebar-foreground: #10131f;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eef0f5;
+  --sidebar-accent-foreground: #10131f;
+  --sidebar-border: #e6e8ef;
+  --sidebar-ring: var(--ring);
+
+  --glass-bg: color-mix(in oklch, #ffffff 78%, transparent);
+  --glass-highlight: rgb(255 255 255 / 0.9);
+  --shadow-color: 228 30% 30%;
+  --glow-strength: 0.18;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Dark theme (default)                                                       */
+/* -------------------------------------------------------------------------- */
+
+.dark {
+  color-scheme: dark;
+
+  --background: #0b0d12;
+  --surface-1: #12151d;
+  --surface-2: #171b26;
+  --surface-3: #1e2331;
+  --foreground: #eceef4;
+  --card: #171b26;
+  --card-foreground: #eceef4;
+  --popover: #151925;
+  --popover-foreground: #eceef4;
+  --muted: #1b2030;
+  --muted-foreground: #9198ab;
+  --subtle-foreground: #6c7387;
+  --accent: #1f2433;
+  --accent-foreground: #eceef4;
+  --secondary: #1d2230;
+  --secondary-foreground: #eceef4;
+  --border: rgb(255 255 255 / 0.07);
+  --border-strong: rgb(255 255 255 / 0.12);
+  --input: rgb(255 255 255 / 0.1);
+  --destructive: #f2626e;
+  --success: #5fd49a;
+  --warning: #f3b660;
+  --sand: #e8c28a;
+  --electric: #4f8cff;
+
+  --primary: #7350f5;
+  --primary-foreground: #ffffff;
+  --brand: #a78bfa;
+  --brand-2: #4f8cff;
+  --ring: #8b6cff;
+
+  --chart-1: #8b6cff;
+  --chart-2: #4f8cff;
+  --chart-3: #38c7b4;
+  --chart-4: #f0b45b;
+  --chart-5: #f0708f;
+
+  --heat-0: #161a24;
+  --heat-1: color-mix(in oklch, var(--ring) 26%, #161a24);
+  --heat-2: color-mix(in oklch, var(--ring) 48%, #161a24);
+  --heat-3: color-mix(in oklch, var(--ring) 72%, #161a24);
+  --heat-4: var(--ring);
+
+  --sidebar: #0e1017;
+  --sidebar-foreground: #eceef4;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #181c28;
+  --sidebar-accent-foreground: #eceef4;
+  --sidebar-border: rgb(255 255 255 / 0.06);
+  --sidebar-ring: var(--ring);
+
+  --glass-bg: color-mix(in oklch, #171b26 70%, transparent);
+  --glass-highlight: rgb(255 255 255 / 0.05);
+  --shadow-color: 230 40% 2%;
+  --glow-strength: 0.35;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Accent colors (Settings → Appearance)                                      */
+/* -------------------------------------------------------------------------- */
+
+[data-accent="blue"] {
+  --primary: #2563eb;
+  --brand: #1d4ed8;
+  --brand-2: #0ea5e9;
+  --ring: #3b82f6;
+}
+.dark[data-accent="blue"] {
+  --primary: #2f6bf0;
+  --brand: #7fb0ff;
+  --brand-2: #38bdf8;
+  --ring: #5b9bff;
+  --chart-1: #5b9bff;
+}
+
+[data-accent="emerald"] {
+  --primary: #0b7d55;
+  --brand: #08744f;
+  --brand-2: #0ea5a5;
+  --ring: #10a36f;
+}
+.dark[data-accent="emerald"] {
+  --primary: #0e8a5f;
+  --brand: #5fd4a5;
+  --brand-2: #38c7c7;
+  --ring: #3cc48f;
+  --chart-1: #3cc48f;
+}
+
+[data-accent="rose"] {
+  --primary: #d02f63;
+  --brand: #be1f55;
+  --brand-2: #8b5cf6;
+  --ring: #e04878;
+}
+.dark[data-accent="rose"] {
+  --primary: #d63a6c;
+  --brand: #fb8fb0;
+  --brand-2: #a78bfa;
+  --ring: #f0678f;
+  --chart-1: #f0678f;
+}
+
+[data-accent="amber"] {
+  --primary: #a35a00;
+  --primary-foreground: #ffffff;
+  --brand: #94510a;
+  --brand-2: #d9480f;
+  --ring: #d08a1c;
+}
+.dark[data-accent="amber"] {
+  --primary: #e7a443;
+  --primary-foreground: #1a1206;
+  --brand: #f3c27a;
+  --brand-2: #f08c4f;
+  --ring: #efb45c;
+  --chart-1: #efb45c;
+}
+
+[data-accent="cyan"] {
+  --primary: #0a7290;
+  --brand: #086781;
+  --brand-2: #4f46e5;
+  --ring: #0e9ac0;
+}
+.dark[data-accent="cyan"] {
+  --primary: #1590b3;
+  --brand: #6fd6f2;
+  --brand-2: #818cf8;
+  --ring: #3cc0e3;
+  --chart-1: #3cc0e3;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Base                                                                        */
+/* -------------------------------------------------------------------------- */
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--ring) 35%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Utilities                                                                   */
+/* -------------------------------------------------------------------------- */
+
+/* Glass surface: translucent card with blur, hairline border and top highlight. */
+@utility glass {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-highlight),
+    0 1px 2px hsl(var(--shadow-color) / 0.12),
+    0 12px 32px -16px hsl(var(--shadow-color) / 0.45);
+}
+
+/* Solid elevated surface for dense content. */
+@utility surface {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-highlight),
+    0 1px 2px hsl(var(--shadow-color) / 0.1),
+    0 8px 24px -18px hsl(var(--shadow-color) / 0.5);
+}
+
+@utility text-gradient {
+  background-image: linear-gradient(100deg, var(--brand) 10%, var(--brand-2) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Ambient page backdrop: two soft glows at the top of the canvas. */
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      60rem 30rem at 15% -10%,
+      color-mix(in oklch, var(--ring) calc(var(--glow-strength) * 40%), transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50rem 28rem at 95% -15%,
+      color-mix(in oklch, var(--brand-2) calc(var(--glow-strength) * 30%), transparent),
+      transparent 70%
+    );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Motion policy: [data-motion] on <html> = full | reduced | off              */
+/* -------------------------------------------------------------------------- */
+
+@keyframes ff-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, -3%, 0) scale(1.05);
+  }
+}
+
+@keyframes ff-pulse-soft {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-drift {
+  animation: ff-drift 18s var(--ease-out-soft) infinite;
+}
+.animate-pulse-soft {
+  animation: ff-pulse-soft 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) .animate-drift,
+  html:not([data-motion]) .animate-pulse-soft,
+  html:not([data-motion]) [data-decorative-motion] {
+    animation: none !important;
+  }
+}
+
+html[data-motion="reduced"] .animate-drift,
+html[data-motion="reduced"] [data-decorative-motion],
+html[data-motion="off"] .animate-drift,
+html[data-motion="off"] .animate-pulse-soft,
+html[data-motion="off"] [data-decorative-motion] {
+  animation: none !important;
+}
+
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}

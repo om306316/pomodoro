@@ -1,0 +1,241 @@
+# FocusFlow — Architecture
+
+FocusFlow is a personal study and productivity command center built around a
+Pomodoro timer. This document describes how the app is put together and why.
+The Firestore schema lives in [DATA_MODEL.md](./DATA_MODEL.md), the decision
+log in [DECISIONS.md](./DECISIONS.md), deployment in
+[DEPLOYMENT.md](./DEPLOYMENT.md) and the phase checklist in
+[TASKS.md](./TASKS.md).
+
+## 1. High-level shape
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI[Next.js static pages<br/>React 19 client components]
+    Timer[Timer store<br/>timestamp engine]
+    LS[(localStorage<br/>active timer, prefs mirror)]
+    Cache[(Firestore offline cache<br/>IndexedDB)]
+  end
+  subgraph Firebase
+    Hosting[Firebase Hosting<br/>static export]
+    Auth[Firebase Auth<br/>Google provider]
+    FS[(Cloud Firestore<br/>users/uid/...)]
+    Rules[Security rules]
+  end
+  Hosting --> UI
+  UI --> Auth
+  UI --> Cache --> FS
+  Rules -.guards.- FS
+  Timer <--> LS
+  Timer --> UI
+```
+
+- **Static export on Firebase Hosting.** Every route is a client-rendered page
+  that is prerendered into a static HTML shell at build time
+  (`output: "export"`). All user data is private, per-user Firestore data read
+  after Google sign-in, so there is nothing a server could render ahead of
+  time. This keeps hosting on the free Spark plan, makes deploys a plain file
+  upload, and avoids a Node runtime (see DECISIONS.md D-001).
+- **Security is enforced by Firestore rules**, not by route guards. The client
+  route guard is a UX concern (redirect to sign-in); rules guarantee each user
+  can only read and write `users/{theirUid}/**`.
+- **Offline-friendly.** Firestore runs with a persistent multi-tab IndexedDB
+  cache, so previously loaded data renders offline and writes (for example a
+  session completed on a train) are queued and synced later. The timer itself
+  never needs the network.
+
+## 2. Tech stack
+
+| Concern    | Choice                                                                                                                                                                  |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework  | Next.js 16.5 (App Router, Turbopack), React 19.3, TypeScript (strict)                                                                                                   |
+| Styling    | Tailwind CSS v4 (CSS-first `@theme`), design tokens as CSS variables                                                                                                    |
+| Components | shadcn/ui (Radix UI primitives, `radix-nova` style)                                                                                                                     |
+| Motion     | Motion (`motion/react`), CSS transitions for cheap effects                                                                                                              |
+| Icons      | Lucide React                                                                                                                                                            |
+| Charts     | Recharts 3                                                                                                                                                              |
+| 3D         | React Three Fiber 9 + Drei 10 + three.js (lazy loaded)                                                                                                                  |
+| Dates      | date-fns 4                                                                                                                                                              |
+| Theme      | next-themes (class strategy, dark default)                                                                                                                              |
+| Toasts     | Sonner                                                                                                                                                                  |
+| Backend    | Firebase Auth (Google), Cloud Firestore, Firebase Hosting                                                                                                               |
+| Tests      | Vitest + React Testing Library (jsdom), `@firebase/rules-unit-testing` against the Firestore emulator, Playwright end-to-end tests against the Auth/Firestore emulators |
+| CI/CD      | GitHub Actions (lint, typecheck, unit tests, rules tests, e2e, build, deploy on `main`)                                                                                 |
+
+## 3. Folder structure
+
+```
+.github/workflows/ci.yml     CI + deploy pipeline
+docs/                        Architecture, data model, decisions, deployment, tasks
+e2e/                         Playwright end-to-end tests (run against emulators)
+public/                      Static assets (icons, manifest)
+scripts/                     Repo tooling (lockfile normalizer, ...)
+tests/rules/                 Firestore security-rules tests (emulator)
+firebase.json                Hosting + emulator configuration
+firestore.rules              Security rules
+firestore.indexes.json       Composite indexes (none required today)
+src/
+  app/                       Routes only — thin files that compose features
+    layout.tsx               Root: fonts, providers, metadata
+    page.tsx                 Landing / sign-in
+    (app)/layout.tsx         Auth guard + application shell (sidebar, mini timer)
+    (app)/dashboard/ ...     One folder per authenticated page
+    focus/page.tsx           Ambient focus mode (full screen, no shell)
+  components/
+    ui/                      shadcn/ui primitives (generated, lightly themed)
+    shell/                   App chrome: sidebar, mobile nav, page header, user menu
+    common/                  Shared presentational pieces (empty/error states, ...)
+  features/                  Feature modules: components + hooks + pure logic
+    auth/                    Auth provider, guard, sign-in button
+    categories/              Category tree logic, CRUD dialogs, pickers
+    timer/                   Pure engine, store, runtime, timer UI, mini timer
+    sessions/                Session repository, history UI, manual entries
+    heatmap/                 Year grid builder, heatmap UI, day breakdown
+    analytics/               Metric/streak/insight math, charts, dashboard widgets
+    goals/                   Goal progress logic + widgets
+    reports/                 Weekly report
+    journal/                 Daily journal
+    settings/                Settings schema/defaults, settings UI
+    audio/                   Web Audio synthesized chimes + ambient soundscapes
+    hourglass/               3D hourglass (R3F) + SVG fallback
+    focus/                   Ambient focus mode
+    export/                  CSV / JSON export
+  lib/
+    firebase/                App/Auth/Firestore initialization, emulator wiring
+    dates.ts, format.ts      Date keys, week math, duration formatting
+    utils.ts                 `cn` helper (shadcn)
+  providers/                 Composition of app-wide providers
+  types/                     Shared domain types
+```
+
+Rules of thumb:
+
+- **Pure logic is separate from React.** Timer transitions, category trees,
+  heatmap levels, streaks, analytics and report math are plain TypeScript
+  functions with unit tests. Components only render and dispatch.
+- **Routes are thin.** `src/app/**/page.tsx` imports a feature screen and adds
+  metadata; this keeps static export simple and features portable.
+- **No speculative abstraction.** Firestore access lives in one small
+  repository module per collection (typed converters + a handful of
+  functions), not a generic data layer.
+
+## 4. Runtime model
+
+### Providers (outer → inner)
+
+1. `ThemeProvider` (next-themes, `class` strategy, dark default) and
+   `MotionConfig` (reduced-motion policy from settings / OS).
+2. `AuthProvider` — wraps `onAuthStateChanged`; exposes `user`, `status`
+   (`loading | signed-in | signed-out | unconfigured`), `signIn`, `signOut`.
+3. `UserDataProvider` (inside the authenticated layout) — one realtime
+   listener each for `categories`, `settings/preferences` and
+   `dailySummaries`. These are small, shared by most pages and served from
+   the offline cache on reload.
+4. `TimerRuntime` — a single component mounted in the authenticated layout that
+   drives the timer clock, detects completion, plays sounds, shows
+   notifications and records sessions. Pages render timer state from the store.
+
+### Timer engine
+
+The timer never treats a decrementing counter as truth. State stores
+timestamps; the remaining time is always derived:
+
+```
+elapsed   = accumulatedMs + (running ? now - segmentStartedAt : 0)
+remaining = max(0, durationMs - elapsed)
+endsAt    = segmentStartedAt + (durationMs - accumulatedMs)   // while running
+```
+
+- **Pause** folds the running segment into `accumulatedMs`; **resume** opens a
+  new segment. Pause time is therefore excluded exactly.
+- **Background tabs / suspension:** the UI ticks with `requestAnimationFrame`
+  (throttled) only to repaint; when the tab wakes, the next tick computes from
+  `Date.now()` and, if `now >= endsAt`, completes the phase _at `endsAt`_, so the
+  recorded end time is the real one, not the wake-up time.
+- **Refresh / restart:** the state is persisted to `localStorage` (per user)
+  on every transition and rehydrated on load; a phase that ended while the tab
+  was closed is completed retroactively on load.
+- **Multi-tab:** tabs share the persisted state via `storage` events, and a
+  per-session record claim in `localStorage` plus immutable session documents
+  (security rules reject re-creating an existing session) prevent double
+  recording.
+
+### Session recording
+
+A completed (or partially completed) focus phase becomes an immutable
+`users/{uid}/sessions/{sessionId}` document. In the same atomic batch the
+matching `dailySummaries/{date}` document is incremented, which lets the
+heatmap, dashboard and reports read at most one small document per active day
+instead of every session. A "Rebuild statistics" action in Settings can
+recompute all summaries from session records if they ever drift.
+
+### Category hierarchy
+
+Categories form a tree via `parentId` plus a denormalized `ancestorIds`
+array (root → parent). The client loads all of a user's categories in one
+listener (a personal app has at most a few hundred) and builds the tree in
+memory. Deleting a category is a soft delete (`deletedAt`) so historical
+sessions keep resolving their name and color; sessions also carry a snapshot of
+the category path names at the time they were recorded.
+
+## 5. UI system
+
+- **Identity:** a deep "midnight ink" canvas (`#0B0D12`), violet primary with
+  an electric-blue secondary used together only in the brand mark, timer ring
+  and key highlights, and a warm "sand" tone reserved for the hourglass.
+  Typography pairs Geist (UI), Geist Mono (numbers, tabular figures) and
+  Instrument Serif (display accents such as greetings and empty states).
+- **Surfaces:** layered backgrounds (`--surface-0/1/2`), subtle glass cards
+  (translucent fill + backdrop blur + hairline borders with a top highlight),
+  soft shadows. Gradients appear sparingly.
+- **Tokens:** all colors are CSS variables mapped into Tailwind via `@theme`;
+  accent color selection swaps the primary/ring/chart variables through a
+  `data-accent` attribute on `<html>`.
+- **Motion:** page transitions and micro-interactions use Motion with short,
+  eased durations. A single policy (`full | reduced | off`, plus OS
+  `prefers-reduced-motion`) controls Motion, CSS animations, particles and the
+  3D hourglass.
+- **Layout:** collapsible sidebar on desktop; top bar + bottom tab bar + sheet
+  on mobile. A compact timer widget is visible on every authenticated page
+  while a session is active.
+
+## 6. Performance
+
+- 3D code (three.js, R3F, Drei) is loaded with `next/dynamic` only when the
+  hourglass is shown and the device qualifies (WebGL2, not reduced motion, not
+  low-power); otherwise an SVG/CSS hourglass renders. The canvas caps DPR and
+  pauses when hidden.
+- Recharts and other heavy widgets are lazy loaded per route.
+- Timer accuracy is independent of rendering: frame drops in charts or 3D can
+  only delay a repaint, never change elapsed time.
+- Analytics are computed from daily summaries with memoized pure functions.
+
+## 7. Accessibility
+
+Radix primitives provide focus management and ARIA; every icon button has an
+accessible label; the timer exposes an `aria-live="polite"` region that
+announces phase changes (not every second); keyboard shortcuts are listed in a
+help dialog (`?`); colors meet WCAG AA contrast in both themes; heatmap cells
+are keyboard focusable with full text descriptions.
+
+## 8. Environments
+
+| Mode            | How                                                            | Data                                                                        |
+| --------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Production      | `.env` with real `NEXT_PUBLIC_FIREBASE_*` values               | Real Firestore                                                              |
+| Local emulators | `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true`, `npm run emulators` | Local, throw-away emulator data; the UI shows a persistent "Emulator" badge |
+| Unconfigured    | No Firebase env vars                                           | App shows a setup screen; no data is invented                               |
+
+There is no demo or seeded data in any mode.
+
+## 9. Testing strategy
+
+- **Unit (Vitest, node):** timer engine (accuracy, pause/resume, recovery,
+  long-break cadence, skip), category tree, heatmap levels/grid, streaks,
+  analytics, weekly report, insights, summary deltas.
+- **Component (Vitest + RTL, jsdom):** key interactive components.
+- **Security rules (Vitest + `@firebase/rules-unit-testing`):** run inside
+  `firebase emulators:exec` (needs Java 21+).
+- **End-to-end (Playwright):** sign in through the Auth emulator, create
+  categories, run a timer with a controlled clock, check history/heatmap.

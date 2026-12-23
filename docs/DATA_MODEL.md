@@ -1,0 +1,173 @@
+# FocusFlow — Firestore data model
+
+All data is scoped under the authenticated user's UID. Nothing is shared
+between users and no collection lives outside `users/{uid}`.
+
+```
+users/{uid}                              profile
+users/{uid}/categories/{categoryId}      category tree nodes
+users/{uid}/sessions/{sessionId}         immutable focus-session records
+users/{uid}/dailySummaries/{YYYY-MM-DD}  per-day aggregates (derived)
+users/{uid}/settings/preferences         all user preferences (one document)
+users/{uid}/journal/{YYYY-MM-DD}         daily journal entries
+```
+
+Timestamps are Firestore `Timestamp`s. `createdAt` / `updatedAt` are written
+with `serverTimestamp()` and validated by the rules (`== request.time`).
+Date keys (`YYYY-MM-DD`) are **local calendar dates** of the user's device at
+the moment the session started (see DECISIONS.md D-008).
+
+## `users/{uid}`
+
+| Field          | Type           | Notes                                     |
+| -------------- | -------------- | ----------------------------------------- |
+| `displayName`  | string \| null | From Google profile, refreshed on sign-in |
+| `email`        | string \| null |                                           |
+| `photoURL`     | string \| null |                                           |
+| `createdAt`    | Timestamp      | First sign-in                             |
+| `lastSignInAt` | Timestamp      |                                           |
+
+## `categories/{categoryId}`
+
+Hierarchy uses an adjacency list (`parentId`) plus a denormalized
+`ancestorIds` path. All categories are loaded with one listener and the tree is
+built client-side, so no recursive queries are needed.
+
+| Field                     | Type                             | Notes                                                          |
+| ------------------------- | -------------------------------- | -------------------------------------------------------------- |
+| `name`                    | string (1–60)                    |                                                                |
+| `description`             | string (0–500)                   | Optional, `""` when empty                                      |
+| `color`                   | string `#RRGGBB`                 |                                                                |
+| `icon`                    | string                           | Key from the curated Lucide icon set                           |
+| `parentId`                | string \| null                   | `null` for top-level categories                                |
+| `ancestorIds`             | string[]                         | Root → parent; length = depth (max depth 4 levels, so ≤ 3 ids) |
+| `order`                   | number                           | Sort order among siblings                                      |
+| `targetHours`             | number \| null                   | Optional study target                                          |
+| `targetPeriod`            | `"day"` \| `"week"` \| `"month"` | Period the target applies to                                   |
+| `isActive`                | boolean                          | Inactive categories are hidden from pickers but keep history   |
+| `createdAt` / `updatedAt` | Timestamp                        |                                                                |
+| `deletedAt`               | Timestamp \| null                | Soft delete; see below                                         |
+
+**Deleting** a category sets `deletedAt` on it and all of its descendants
+(one batch). Soft-deleted categories disappear from the UI tree and pickers
+but still resolve names/colors for historical sessions, analytics and the
+heatmap ("DSA · deleted"). Session documents are never touched. Moving a
+category under a new parent rewrites `ancestorIds` for the moved subtree in a
+single batch.
+
+## `sessions/{sessionId}`
+
+One document per recorded focus period. The document ID is generated on the
+client when the focus phase starts, which makes recording idempotent.
+
+| Field                     | Type                                     | Notes                                                     |
+| ------------------------- | ---------------------------------------- | --------------------------------------------------------- |
+| `userId`                  | string                                   | Must equal `{uid}`                                        |
+| `type`                    | `"focus"`                                | Breaks are not recorded (D-010)                           |
+| `mode`                    | `"pomodoro"` \| `"custom"` \| `"manual"` | How the session was produced                              |
+| `status`                  | `"completed"` \| `"partial"`             | `partial` = ended early; time counts, completion does not |
+| `categoryId`              | string \| null                           | Top-level (root) category                                 |
+| `subcategoryId`           | string \| null                           | Selected node when deeper than the root                   |
+| `categoryPath`            | string[]                                 | Category IDs root → selected node                         |
+| `categoryNames`           | string[]                                 | Name snapshot aligned with `categoryPath`                 |
+| `startedAt`               | Timestamp                                | First start of the focus phase                            |
+| `endedAt`                 | Timestamp                                | Real end (completion time, not wake-up time)              |
+| `focusedMs`               | number                                   | Actual focused time, pauses excluded                      |
+| `configuredMs`            | number                                   | Planned duration                                          |
+| `pausedMs`                | number                                   | Total paused time                                         |
+| `dateKey`                 | string                                   | Local `YYYY-MM-DD` of `startedAt`                         |
+| `notes`                   | string (≤ 2000)                          | Editable                                                  |
+| `source`                  | `"timer"` \| `"manual"`                  |                                                           |
+| `createdAt` / `updatedAt` | Timestamp                                |                                                           |
+| `correctedAt`             | Timestamp \| null                        | Set when a correction changed time/category               |
+
+**Immutability.** Rules allow `notes` edits freely. Changing the time window,
+duration or category is a _correction_: it must also set `correctedAt` to the
+request time. Identity fields (`userId`, `type`, `mode`, `source`,
+`configuredMs`, `createdAt`) can never change, and a session cannot be
+re-created over an existing one. Deleting a session is allowed (it is the
+user's own record) behind a confirmation dialog.
+
+Abandoned sessions (reset before completion) are not written at all.
+
+## `dailySummaries/{dateKey}`
+
+Derived aggregates maintained in the **same atomic batch** as every session
+create, correction or delete (using `increment()`), so they never need a
+separate backfill in normal operation.
+
+| Field               | Type                | Notes                                   |
+| ------------------- | ------------------- | --------------------------------------- |
+| `dateKey`           | string              | Same as document ID                     |
+| `focusMs`           | number              | Total focused time that day             |
+| `completedSessions` | number              | Count of `status == "completed"`        |
+| `partialSessions`   | number              | Count of `status == "partial"`          |
+| `byCategory`        | map<string, number> | Root category ID (or `_none`) → ms      |
+| `bySubcategory`     | map<string, number> | Selected node ID (when not a root) → ms |
+| `updatedAt`         | Timestamp           |                                         |
+
+Reads: the dashboard, heatmap, analytics and weekly report subscribe to this
+collection once (≈ one small document per active day). If anything ever
+drifts, Settings → Data → "Rebuild statistics" recomputes every summary from
+the session records.
+
+## `settings/preferences`
+
+A single document with nested groups. Missing fields fall back to defaults in
+`src/features/settings/defaults.ts`, so the schema can evolve without
+migrations.
+
+```ts
+{
+  appearance: { theme: "dark" | "light" | "system", accent: AccentColor,
+                motion: "full" | "reduced" | "off", reducedMotion: "system" | "always",
+                hourglass: "auto" | "3d" | "2d" | "off" },
+  timer:      { focusMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15,
+                longBreakInterval: 4, autoStartBreaks: false, autoStartFocus: false,
+                presets: [{ id, label, minutes, categoryId | null }] },
+  sound:      { enabled: true, volume: 0.6, focusSound: SoundId, breakSound: SoundId,
+                ambient: { kind: "rain" | "fireplace" | "white" | "forest",
+                           enabled: false, volume: 0.4 } },
+  notifications: { browser: false, goalReached: true, streakMilestones: true },
+  productivity: { dailyTargetMinutes: 240, weeklyTargetMinutes: 1200,
+                  heatmapThresholdsHours: [1, 2, 4], weekStartsOn: 1,
+                  restDays: [] },
+  updatedAt: Timestamp
+}
+```
+
+Custom sound files are stored per device in IndexedDB (never uploaded); the
+settings document only records which sound is selected.
+
+## `journal/{dateKey}`
+
+| Field                     | Type            |
+| ------------------------- | --------------- |
+| `dateKey`                 | string          |
+| `learned`                 | string (≤ 4000) |
+| `accomplished`            | string (≤ 4000) |
+| `tomorrow`                | string (≤ 4000) |
+| `createdAt` / `updatedAt` | Timestamp       |
+
+## Queries and indexes
+
+| Screen            | Query                                                                      | Index                  |
+| ----------------- | -------------------------------------------------------------------------- | ---------------------- |
+| Shell (all pages) | `categories` (all), `settings/preferences`, `dailySummaries` (all)         | automatic              |
+| History           | `sessions` where `startedAt` in a date window, ordered by `startedAt desc` | automatic single-field |
+| Day detail        | `sessions` where `dateKey == d`                                            | automatic              |
+| Journal           | `journal` ordered by document ID desc, limited                             | automatic              |
+
+No composite indexes are required; `firestore.indexes.json` is kept (empty) so
+deploys stay declarative.
+
+## Security rules summary
+
+See [`firestore.rules`](../firestore.rules). In short:
+
+- Every path is under `users/{uid}` and requires `request.auth.uid == uid`.
+- Field types, enum values and string lengths are validated on write.
+- `createdAt` must be the server time on create and can never change.
+- Sessions: create only (never overwrite), notes-only updates or explicit
+  corrections, identity fields immutable, delete allowed.
+- Everything else is denied by default.
