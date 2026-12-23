@@ -17,7 +17,7 @@ import { ALL_NAV_ITEMS, MOBILE_PRIMARY, isActivePath } from "./nav";
 
 export function MobileTopBar({ end }: { end?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/75 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
       <Link href="/dashboard" aria-label="FocusFlow dashboard" className="rounded-lg">
         <Brand />
       </Link>

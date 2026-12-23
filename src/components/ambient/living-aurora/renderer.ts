@@ -551,6 +551,14 @@ export class LivingAuroraRenderer {
     this.render();
   }
 
+  /** Test hook: jump to a point in the aurora's motion with settled scene and palette. */
+  seek(time: number) {
+    this.time = time;
+    this.params = { ...this.sceneTarget() };
+    this.palette = structuredClone(this.paletteTarget);
+    this.render();
+  }
+
   private render() {
     const { gl, palette, params } = this;
     const [width, height] = this.stats.canvas;

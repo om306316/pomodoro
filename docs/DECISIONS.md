@@ -202,3 +202,29 @@ uniforms (dashboard < timer < focus); theme changes crossfade the palette.
   instead of adding light.
 - The earlier draft background (`ambient-backdrop.tsx`) was replaced, not
   kept alongside it.
+
+### D-021 Readability over the aurora: local scrims, not a dimmer aurora
+
+Regular copy must reach 4.5:1 (large text 3:1) at every point of the aurora's
+motion, including the cursor halo. Dimming the whole aurora enough for that
+would flatten the waves everywhere, so dimming is local:
+
+- `aurora-scrim` puts a feathered pool of the background colour behind text
+  that sits directly on the aurora (page headers, landing hero, landing
+  brand). It is a single blurred pseudo-element fill (no seam between fill and
+  feather) that extends 16px past the text, inside the page padding, so layout
+  and scrolling are unchanged.
+- Glass cards, the sidebar and the mobile bars use denser fills (84–90%), and
+  the emulator banner is opaque.
+- The shader keeps crowns below a soft ceiling (hue-preserving roll-off), and
+  light mode blends at most 60% towards the tint.
+- `--subtle-foreground` (both themes) and the light `--warning` were raised;
+  both were already below AA on plain backgrounds.
+
+The audit hides all text, captures the real composited background at 20
+points across the motion cycle (plus 6 with the cursor halo over the text),
+and computes each text run's worst-case ratio over the darkest or brightest 2%
+of the pixels behind it. It ran for 7 screens, dark and light, desktop and
+mobile. The `window.__livingAuroraSeek` hook it uses exists only in emulator
+builds. New screens that place text directly on the aurora must use
+`aurora-scrim` or a surface.

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useWebGLInfo } from "@/components/three/visual-mode";
 import { useAppearance, useEffectiveMotion } from "@/features/settings/appearance-store";
 import { useDocumentVisible } from "@/hooks/use-document-visible";
+import { useFirebaseEmulators } from "@/lib/firebase/config";
 import { cn } from "@/lib/utils";
 import {
   pickQualityTier,
@@ -18,6 +19,7 @@ import { useAuroraSceneOverride } from "./living-aurora/scene-store";
 declare global {
   interface Window {
     __livingAurora?: AuroraStats;
+    __livingAuroraSeek?: (time: number) => void;
   }
 }
 
@@ -89,6 +91,8 @@ export function LivingAuroraBackground() {
     }
     rendererRef.current = renderer;
     window.__livingAurora = renderer.stats;
+    // Emulator builds only: lets automated contrast checks sample the whole motion cycle.
+    if (useFirebaseEmulators) window.__livingAuroraSeek = (time) => renderer.seek(time);
     const frame = requestAnimationFrame(() => setReady(true));
     return () => {
       cancelAnimationFrame(frame);
@@ -96,6 +100,7 @@ export function LivingAuroraBackground() {
       renderer.destroy();
       rendererRef.current = null;
       delete window.__livingAurora;
+      delete window.__livingAuroraSeek;
       setReady(false);
     };
   }, [useCanvas, generation]);

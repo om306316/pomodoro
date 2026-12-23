@@ -63,7 +63,8 @@ Two briefs are merged into one plan:
 - [x] Pauses when the tab is hidden; one still frame for reduced motion or software WebGL; CSS gradient fallback for setting off, animations off, no WebGL, init failure or a lost context (recovers on restore)
 - [x] Persisted "Animated background" setting with a status line in Settings → Appearance
 - [x] Verified in Edge with hardware WebGL: every route, sidebar readability, click-through, dark/light, reduced motion, hidden tab, context loss/restore, mobile, 12-minute sustained run (see the Phase A notes below)
-- [ ] Re-check the timer and focus scenes on the finished Timer (Phase 4) and Focus Mode (Phase 8) screens
+- [x] Readability pass: `aurora-scrim` behind text that sits directly on the aurora (page headers, landing hero and brand), denser glass and bars, opaque emulator banner, softer crown peak and light-mode coverage, `--subtle-foreground` and light `--warning` raised to AA
+- [ ] Re-check the timer and focus scenes on the finished Timer (Phase 4) and Focus Mode (Phase 8) screens, including the contrast audit
 
 **Phase A verification notes.** Rendering backend: hardware WebGL, ANGLE
 (Qualcomm Adreno X1-85, Direct3D 11), in both headed and headless Edge. At
@@ -80,6 +81,14 @@ clickable. Behaviour under each condition:
 | Hidden tab          | paused, 0 frames/3 s                     |
 | Forced context loss | CSS layer shown, then rebuilt on restore |
 | Mobile 390×844      | low tier, 45 particles, 24 fps           |
+
+**Readability audit.** Every visible text run on 7 screens was checked in
+both themes, at desktop and mobile sizes: 20 points across the aurora cycle,
+plus the cursor halo on desktop. Before the readability pass, 165 of 672 runs
+failed and the worst regular-copy ratio was 1.0:1. After it, 0 of 644 fail:
+regular copy is at least 4.84:1 and large text at least 3.96:1. The Settings
+subtitle and the mobile Focus Timer subheading, the two frames flagged in
+review, now measure 5.61:1 and 5.69:1 or better.
 
 ## Phase 3 — Categories
 

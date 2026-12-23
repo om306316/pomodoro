@@ -142,12 +142,13 @@ void main() {
   cover += rays;
   vec3 dark = base + glow * uIntensity;
   dark *= 0.82 + 0.18 * (1.0 - smoothstep(0.2, 1.25, length((uv - vec2(0.5, 0.62)) * vec2(1.2, 1.0))));
-  // Hue-preserving soft clip: bright crowns roll off instead of clipping blue,
-  // which would otherwise drift toward grey/olive behind glass surfaces.
+  // Hue-preserving soft clip: bright crowns roll off instead of clipping blue
+  // (which drifts toward grey/olive behind glass) and stay below a level that
+  // the readability scrims can bring under text contrast limits.
   float peak = max(dark.r, max(dark.g, dark.b));
-  if (peak > 0.72) dark *= (0.72 + 0.28 * (1.0 - exp((0.72 - peak) / 0.28))) / peak;
+  if (peak > 0.56) dark *= (0.56 + 0.26 * (1.0 - exp((0.56 - peak) / 0.26))) / peak;
   vec3 tint = glow / max(cover, 1e-4);
-  vec3 light = mix(base, tint, clamp(cover * uIntensity, 0.0, 0.85));
+  vec3 light = mix(base, tint, clamp(cover * uIntensity, 0.0, 0.6));
   gl_FragColor = vec4(mix(dark, light, uLight), 1.0);
 }
 `;

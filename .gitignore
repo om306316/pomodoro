@@ -43,6 +43,7 @@ next-env.d.ts
 
 # scratch / tooling
 *.tmp.mjs
+*.tmp.cjs
 *.tmp.json
 .emulator-data/
 /playwright-report/

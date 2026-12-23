@@ -95,7 +95,7 @@
   --popover-foreground: #10131f;
   --muted: #eef0f5;
   --muted-foreground: #565d70;
-  --subtle-foreground: #7a8195;
+  --subtle-foreground: #646b7f;
   --accent: #eceef5;
   --accent-foreground: #10131f;
   --secondary: #eceef5;
@@ -105,7 +105,7 @@
   --input: #dfe2ea;
   --destructive: #d23f4b;
   --success: #138a4c;
-  --warning: #b86e00;
+  --warning: #8f5400;
   --sand: #c08a3e;
   --electric: #2563eb;
 
@@ -137,8 +137,10 @@
   --sidebar-border: #e6e8ef;
   --sidebar-ring: var(--ring);
 
-  --glass-bg: color-mix(in oklch, #ffffff 78%, transparent);
+  --glass-bg: color-mix(in oklch, #ffffff 86%, transparent);
   --glass-highlight: rgb(255 255 255 / 0.9);
+  /* Dims the living aurora behind text that sits directly on it (see aurora-scrim). */
+  --aurora-scrim: rgb(247 247 251 / 0.8);
   --shadow-color: 228 30% 30%;
   --glow-strength: 0.18;
 }
@@ -161,7 +163,7 @@
   --popover-foreground: #eceef4;
   --muted: #1b2030;
   --muted-foreground: #9198ab;
-  --subtle-foreground: #6c7387;
+  --subtle-foreground: #80879c;
   --accent: #1f2433;
   --accent-foreground: #eceef4;
   --secondary: #1d2230;
@@ -202,8 +204,9 @@
   --sidebar-border: rgb(255 255 255 / 0.06);
   --sidebar-ring: var(--ring);
 
-  --glass-bg: color-mix(in oklch, #171b26 70%, transparent);
+  --glass-bg: color-mix(in oklch, #171b26 84%, transparent);
   --glass-highlight: rgb(255 255 255 / 0.05);
+  --aurora-scrim: rgb(9 11 17 / 0.86);
   --shadow-color: 230 40% 2%;
   --glow-strength: 0.35;
 }
@@ -345,6 +348,27 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/*
+ * Readability scrim for text placed directly on the living aurora: a soft,
+ * feathered pool of background colour behind the element. One blurred fill
+ * (no seam between fill and feather); it extends 16px past the text, which
+ * stays inside the page padding, so it never affects layout or scrolling.
+ */
+@utility aurora-scrim {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -16px;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: 2rem;
+    background: var(--aurora-scrim);
+    filter: blur(10px);
+  }
 }
 
 @utility tabular {

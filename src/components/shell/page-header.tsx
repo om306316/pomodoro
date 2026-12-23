@@ -21,7 +21,7 @@ export function PageHeader({
         className,
       )}
     >
-      <div className="min-w-0">
+      <div className="aurora-scrim min-w-0">
         {eyebrow && (
           <p className="mb-2 text-[11px] font-medium tracking-[0.18em] text-subtle-foreground uppercase">
             {eyebrow}

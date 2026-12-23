@@ -49,12 +49,14 @@ export function Landing({ cta }: { cta: ReactNode }) {
   return (
     <div className="relative min-h-dvh overflow-hidden">
       <header className="relative mx-auto flex h-16 max-w-6xl items-center justify-between px-5 md:px-8">
-        <Brand />
+        <div className="aurora-scrim">
+          <Brand />
+        </div>
         <ThemeToggle />
       </header>
 
       <main className="relative mx-auto max-w-6xl px-5 pt-16 pb-24 md:px-8 md:pt-24">
-        <section className="mx-auto max-w-3xl text-center">
+        <section className="aurora-scrim mx-auto max-w-3xl text-center">
           <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-surface-1/60 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
             <span className="size-1.5 rounded-full bg-sand" aria-hidden="true" />
             Personal study &amp; productivity command center

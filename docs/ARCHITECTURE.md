@@ -229,8 +229,9 @@ the category path names at the time they were recorded.
 Radix primitives provide focus management and ARIA; every icon button has an
 accessible label; the timer exposes an `aria-live="polite"` region that
 announces phase changes (not every second); keyboard shortcuts are listed in a
-help dialog (`?`); colors meet WCAG AA contrast in both themes; heatmap cells
-are keyboard focusable with full text descriptions.
+help dialog (`?`); colors meet WCAG AA contrast in both themes, including over
+the moving aurora (scrims behind exposed text, audited across the motion cycle,
+D-021); heatmap cells are keyboard focusable with full text descriptions.
 
 ## 8. Environments
 

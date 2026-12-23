@@ -11,7 +11,7 @@ export function SettingsScreen() {
         title="Settings"
         description="Appearance, timer, sounds, goals and your account. Changes save automatically."
       />
-      <div className="grid max-w-3xl gap-6">
+      <div className="grid max-w-3xl grid-cols-1 gap-6">
         <AppearanceSettings />
         <AccountSettings />
       </div>

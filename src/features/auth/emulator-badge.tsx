@@ -12,7 +12,7 @@ export function EmulatorBadge({ className }: { className?: string }) {
     <div
       role="status"
       className={cn(
-        "flex items-center justify-center gap-2 border-b border-warning/30 bg-warning/10 px-4 py-1.5 text-xs font-medium text-warning",
+        "flex items-center justify-center gap-2 border-b border-warning/30 bg-[color-mix(in_oklch,var(--warning)_10%,var(--background))] px-4 py-1.5 text-xs font-medium text-warning",
         className,
       )}
     >

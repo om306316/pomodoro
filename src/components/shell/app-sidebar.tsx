@@ -71,7 +71,7 @@ export function AppSidebar({
   return (
     <aside
       className={cn(
-        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-sidebar/80 backdrop-blur-xl md:flex",
+        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-sidebar/90 backdrop-blur-xl md:flex",
         "transition-[width] duration-300 ease-(--ease-out-soft)",
         collapsed ? "w-[72px]" : "w-[252px]",
       )}
