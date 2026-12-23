@@ -144,9 +144,12 @@ Rules of thumb:
    (`dailySummaries`) and `CategoriesProvider` (`categories`, including
    soft-deleted ones so history can still name them; exposes the tree, an
    id lookup and the write actions).
-4. `TimerRuntime` — a single component mounted in the authenticated layout that
-   drives the timer clock, detects completion, plays sounds, shows
-   notifications and records sessions. Pages render timer state from the store.
+4. `TimerProvider` — mounted once in the authenticated layout around the app
+   shell. It owns the persisted timer store, detects completion (a timeout
+   aimed at `endsAt`, a 1 s safety interval and visibility/focus/pageshow
+   wake-ups), plays the completion sound, shows toasts and keeps the document
+   title in sync. Pages and the floating mini timer render from the same store.
+   Phase 5 adds the recorder that drains the session outbox into Firestore.
 
 ### Timer engine
 
@@ -161,17 +164,33 @@ endsAt    = segmentStartedAt + (durationMs - accumulatedMs)   // while running
 
 - **Pause** folds the running segment into `accumulatedMs`; **resume** opens a
   new segment. Pause time is therefore excluded exactly.
-- **Background tabs / suspension:** the UI ticks with `requestAnimationFrame`
-  (throttled) only to repaint; when the tab wakes, the next tick computes from
-  `Date.now()` and, if `now >= endsAt`, completes the phase _at `endsAt`_, so the
-  recorded end time is the real one, not the wake-up time.
-- **Refresh / restart:** the state is persisted to `localStorage` (per user)
-  on every transition and rehydrated on load; a phase that ended while the tab
-  was closed is completed retroactively on load.
-- **Multi-tab:** tabs share the persisted state via `storage` events, and a
-  per-session record claim in `localStorage` plus immutable session documents
-  (security rules reject re-creating an existing session) prevent double
-  recording.
+- **Repainting:** the countdown re-renders once per displayed second (aligned
+  to `endsAt`, `useTimerNow`); the orbital arc is written straight to the DOM
+  from a `requestAnimationFrame` loop and the 3D hourglass reads the store
+  inside its own frame loop. None of them feeds back into timing.
+- **Background tabs / suspension:** when the tab wakes, the next check computes
+  from `Date.now()` and, if `now >= endsAt`, completes the phase _at `endsAt`_,
+  so the recorded end time is the real one, not the wake-up time. Auto-start
+  only chains from the real end within a 60 s grace period (D-024).
+- **Refresh / restart:** the state is persisted to `localStorage`
+  (`focusflow.timer.v1.<uid>`) on every transition and rehydrated on load; a
+  phase that ended while the tab was closed is completed retroactively.
+- **Multi-tab:** every command runs under a Web Lock and starts from the newest
+  stored state, so only one tab completes or records a phase; other tabs follow
+  via `storage` events (D-025). Finished focus periods wait in an outbox inside
+  the timer state (with a category-path snapshot and an Undo window) until the
+  recorder writes them; immutable session documents make a retry harmless.
+
+### 3D hourglass
+
+`features/hourglass` renders the timer's progress; it never measures time.
+`geometry.ts` defines the glass profile and a volume table that maps progress
+to sand heights (volume-conserving dip and mound), `frame.ts` derives what to
+draw from the timer state, `hourglass-3d.tsx` is the lazily loaded R3F scene
+(shader-cut sand surfaces, 96 GPU-instanced falling grains, reflective glass,
+chrome frame, flip between phases) and `hourglass-2d.tsx` is the SVG fallback
+using the same maths. `hourglass.tsx` picks 3D / 2D / nothing from the
+"3D effects" setting, WebGL tier, motion policy and GPU health (D-027, D-028).
 
 ### Session recording
 
@@ -225,10 +244,13 @@ path), never by querying sessions.
 
 ## 6. Performance
 
-- 3D code (three.js, R3F, Drei) is loaded with `next/dynamic` only when the
-  hourglass is shown and the device qualifies (WebGL2, not reduced motion, not
-  low-power); otherwise an SVG/CSS hourglass renders. The canvas caps DPR and
-  pauses when hidden.
+- 3D code (three.js, R3F, Drei) is loaded with `React.lazy` only when the 3D
+  hourglass is shown (hardware WebGL, setting Auto/3D, motion not off, GPU not
+  degraded); otherwise the SVG hourglass renders. The canvas renders on demand
+  through a frame limiter (60 fps running, 30 fps idle), adapts its DPR to the
+  measured frame rate, stops when hidden or off-screen, and under reduced
+  motion redraws about once a second. The glass avoids `transmission`, which
+  would render the scene twice per frame (D-027).
 - The Living Aurora background is one persistent raw-WebGL canvas (no three.js
   on ordinary pages). It renders at a fraction of screen resolution, capped at
   24–30 fps, with no React work per frame. It stops when the tab is hidden and
@@ -242,8 +264,8 @@ path), never by querying sessions.
 
 Radix primitives provide focus management and ARIA; every icon button has an
 accessible label; the timer exposes an `aria-live="polite"` region that
-announces phase changes (not every second); keyboard shortcuts are listed in a
-help dialog (`?`); colors meet WCAG AA contrast in both themes, including over
+announces phase changes (not every second); keyboard shortcuts are listed on the timer
+page and announced via `aria-keyshortcuts`; colors meet WCAG AA contrast in both themes, including over
 the moving aurora (scrims behind exposed text, audited across the motion cycle,
 D-021); heatmap cells are keyboard focusable with full text descriptions.
 

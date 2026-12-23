@@ -1,16 +1,8 @@
-import { Timer } from "lucide-react";
 import type { Metadata } from "next";
-import { PhasePending } from "@/components/common/phase-pending";
+import { TimerScreen } from "@/features/timer/timer-screen";
 
 export const metadata: Metadata = { title: "Focus Timer" };
 
 export default function Page() {
-  return (
-    <PhasePending
-      title="Focus Timer"
-      description="Pomodoro and custom focus sessions."
-      icon={Timer}
-      phase={4}
-    />
-  );
+  return <TimerScreen />;
 }

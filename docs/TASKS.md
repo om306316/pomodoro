@@ -64,7 +64,8 @@ Two briefs are merged into one plan:
 - [x] Persisted "Animated background" setting with a status line in Settings → Appearance
 - [x] Verified in Edge with hardware WebGL: every route, sidebar readability, click-through, dark/light, reduced motion, hidden tab, context loss/restore, mobile, 12-minute sustained run (see the Phase A notes below)
 - [x] Readability pass: `aurora-scrim` behind text that sits directly on the aurora (page headers, landing hero and brand), denser glass and bars, opaque emulator banner, softer crown peak and light-mode coverage, `--subtle-foreground` and light `--warning` raised to AA
-- [ ] Re-check the timer and focus scenes on the finished Timer (Phase 4) and Focus Mode (Phase 8) screens, including the contrast audit
+- [x] Re-check the timer scene on the finished Timer screen (Phase 4): readability with the real timer UI and the contrast audit (0 failures; minute labels get local scrims); dashboard ↔ timer navigation in the recording
+- [ ] Re-check the focus scene on the finished Focus Mode screen (Phase 8), including the contrast audit
 
 **Phase A verification notes.** Rendering backend: hardware WebGL, ANGLE
 (Qualcomm Adreno X1-85, Direct3D 11), in both headed and headless Edge. At
@@ -121,16 +122,65 @@ text stays at AA over the brightest frames.
 
 ## Phase 4 — Timer
 
-- [ ] Timestamp-based pure timer engine + tests
-- [ ] Persisted store with refresh recovery and multi-tab sync
-- [ ] Pomodoro mode (focus / short / long, long-break interval) and custom durations/presets
-- [ ] Controls: start, pause, resume, reset, skip, switch phase
-- [ ] Category picker, session dots
-- [ ] Real 3D hourglass (glass body, chrome frame, violet sand particles) driven by the timer engine: flows when running, stops on pause, settles on completion, resets on new session [V-B]
-- [ ] Cursor parallax, hover highlight, optional slow rotation [V-B]
-- [ ] Orbital timer: concentric rings, glowing progress arc, rotating orbital indicators, time markers, particles; paused with the timer [V-C]
-- [ ] More immersive aurora on the timer page [V-C]
-- [ ] Global compact floating timer widget, keyboard shortcuts
+- [x] Timestamp-based pure timer engine + tests (27 engine tests: accuracy, pause/resume, late wake-ups, auto-start grace, partial/discarded early ends, Undo, cycle rules, locks, parsing)
+- [x] Persisted store with refresh recovery and multi-tab sync (Web Locks + newest-rev reads; 8 store tests incl. a single completion across two tabs) (D-025)
+- [x] Pomodoro mode (focus / short / long, long-break interval from settings) and custom durations (1–240 min, ±5 stepper) with presets saved to settings (D-024)
+- [x] Controls: start, pause, resume, reset (confirmed when ≥1 min of focus), skip / end session (partial + Undo), switch phase (confirmed during focus)
+- [x] Category picker (selectable categories only, locked during focus), `?category=` hand-off from category cards, cycle dots, today's counters (fed by Phase 5's recorder)
+- [x] Completion: phase ends at its real end time, synthesized Web Audio sound, toast with the next action, settled hourglass + full ring, one-line summary, document-title countdown (D-026)
+- [x] Real 3D hourglass: lathe glass with reflections, dark chrome frame, glowing violet sand whose volume tracks progress exactly, GPU-instanced falling grains; flows when running, stops and drains on pause, settles on completion, turns over for the next phase (blue sand for breaks) [V-B] (D-027)
+- [x] Cursor parallax, hover highlight, gentle sway and float; all off under reduced motion [V-B]
+- [x] SVG hourglass fallback with the same volume maths (2D setting, software WebGL, degraded GPU, lost context); "Off" hides it
+- [x] Orbital timer: tick ring, glowing gradient progress arc with head, rotating dashed/faint orbits with satellites, tilted 3D orbits around the hourglass, floating minute labels, particles; spin pauses with the timer, completion pulse [V-C]
+- [x] More immersive aurora on the timer page (timer scene) [V-C]
+- [x] Global floating mini timer (every other page, above the mobile bottom bar), keyboard shortcuts (Space/K, R, S, 1–3) (D-029)
+- [x] Fixed: GPU wrongly marked "degraded" after ~12 s of good frames (D-028)
+
+**Phase 4 verification notes.** Unit tests: Vitest 77/77 (35 new timer and
+6 new hourglass geometry tests). Typecheck, lint and production build pass.
+Browser: real Edge against the emulator build, with hardware WebGL (ANGLE,
+Qualcomm Adreno X1-85, Direct3D 11). Two scripted runs passed 54/54 and 25/25
+checks, with no console errors apart from a THREE.Clock deprecation warning
+that comes from inside React Three Fiber:
+
+- **Accuracy:** the countdown stays within ±1 s of the wall clock. A 1-minute
+  session completed at 60.06 s. Sand drawn at 5/15/30/45 s was within 0.004 of
+  true progress.
+- **Refresh recovery:** reloads at 25/50/75% resumed within ±1.5 s, with the
+  sand at the same level.
+- **Pause and resume:** pause freezes both the countdown and the sand (the
+  stream drains), and resume excludes the paused time.
+- **Completion:** settled sand, full ring, toast and summary line, then the
+  hourglass turns over into the blue break sand.
+- **Guarded actions:** the reset confirmation; End session with Undo
+  (record withdrawn, session restored as paused); the partial record keeps its
+  category path.
+- **Sync and hand-offs:** start and pause propagate between two tabs. The
+  `?category=` hand-off works, presets save to and are removed from Firestore,
+  and the mini timer pauses and links back.
+- **Keyboard:** 1/2/3, Space on a focused button and K all behave.
+- **Rendering:** 3D is capped at 29 fps idle and 54.5 fps running, and the
+  render loop stops in a hidden tab while the timer keeps counting. Reduced
+  motion gives a static 3D hourglass redrawn about once a second; the 2D and
+  Off settings work.
+- **First load:** the SVG hourglass covers the ring until the 3D canvas has
+  drawn its first frame, then crossfades. On cold loads (empty cache), 0
+  animation frames had an empty ring on Pixel 7 or desktop; the canvas
+  painted after 0.8–2.2 s. The recording had shown about 0.5 s of empty ring
+  before this fix.
+- **Countdown:** the old digit leaves before the new one rolls in, so frames
+  never show two digits overlapping (sampled across ticks; the recording had
+  shown overlapping digits).
+- **Layout:** no horizontal overflow on mobile (dark and light). Start stays
+  above the fold at 390×664, 1280×720, 1366×657, 1536×750, 1440×900,
+  1920×969 and 1024×768. At 360×640 it is only covered by the dev-only
+  emulator banner.
+
+The timer-page contrast audit (dark and light, desktop and mobile, 20 aurora
+points plus the cursor halo) has 0 failures in 206 text runs. The only flag
+is the category select's disabled state while categories load, which is
+exempt as an inactive control. Recordings of the real app are in the session
+files.
 
 ## Phase 5 — Sessions & history
 

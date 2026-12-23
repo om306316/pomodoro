@@ -255,3 +255,118 @@ other. No sessions, times or statistics are ever generated.
   ancestor) cannot start sessions.
 - **Sibling order** follows creation order (`order` is appended). Manual
   reordering was not in the brief and is left out to keep the UI focused.
+
+### D-024 Timer semantics
+
+The engine (`features/timer/engine.ts`) is pure: every command takes the state
+plus `{config, now}` and returns the next state and events.
+
+- **Completion** happens at the phase's real end (`endsAt`), even if the tab
+  only notices later. The timer then moves straight to the next phase, idle
+  (or running when auto-start is on), and keeps a `completion` note for the
+  visuals (settled sand, full ring, message) until the next start.
+- **Auto-start** begins the next phase at the real end time when the
+  completion is noticed within 60 s, otherwise at "now", so a laptop that slept
+  for an hour does not chain several phases in the background.
+- **Ending early** (End session, Skip, switching phase during focus) keeps
+  focus time of at least one minute as a _partial_ session with an 8 s Undo
+  window. Shorter focus is discarded and says so. Undo restores the session
+  as paused, so no time passes unnoticed.
+- **Reset** abandons the phase and records nothing. With a minute or more of
+  focus it asks first, and the dialog points to "End session" for keeping it.
+- **Cycle:** only completed Pomodoro-mode focus phases advance the long-break
+  counter. Leaving a long break resets it. Custom mode always continues to a
+  short break.
+- **Locks:** mode, custom duration and category cannot change while a focus
+  session is in progress. A category link (`/timer/?category=…`) arriving
+  during a session shows a toast instead.
+- **Sounds** are skipped for completions noticed more than 90 s late, such as
+  after a long sleep.
+
+### D-025 Timer persistence, multiple tabs and the session outbox
+
+- The state lives in `localStorage` under `focusflow.timer.v1.<uid>`, so it
+  is per user and per browser profile. It is not synced across devices: a
+  timer runs on the device where it was started.
+- Each command runs under a Web Lock (`navigator.locks`), always starting from
+  the newest stored state (highest `rev`). Two tabs therefore cannot both
+  complete or record the same phase, and events (sound, toast) fire only in
+  the tab that made the change. Other tabs follow through `storage` events.
+- Finished focus periods go into an outbox inside the timer state. Each entry
+  carries a snapshot of the category path and names, plus `notBefore` for the
+  Undo window. Phase 5's recorder writes them to Firestore as immutable
+  sessions plus summary increments, then removes them. Phase 4 stores and
+  displays, but does not yet write sessions, so the "today" counters stay at
+  zero until Phase 5.
+
+### D-026 Completion sound and alerts in Phase 4
+
+The four built-in sounds (chime, bowl, marimba, bells) are synthesized with
+Web Audio (sine partials, low-pass and a short convolution reverb), so no audio
+files ship. Audio is unlocked on the first pointer or key press. Custom sound
+files and browser notifications are Phase 8. Until then "custom" falls back to
+the chime, and a completion shows a toast with a "Start break / focus"
+action. The document title shows the countdown (`12:34 · Focus — …`, or
+`Paused · …`).
+
+### D-027 3D hourglass: analytic sand, reflective glass, fixed frame-rate caps
+
+- **Sand** is not simulated grain by grain. The glass is a lathe of a smooth
+  profile, and a volume table maps progress to the height of the sand in each
+  chamber, so the visible amounts always match the timer exactly. The fall
+  conserves volume, with a dip on top and a mound below. Each chamber is one
+  mesh whose shader cuts it at the sand surface and draws the surface itself.
+  Only 96 instanced grains (one draw call, animated on the GPU) form the
+  falling stream. A pause stops new grains and lets the stream drain.
+- **Synchronisation:** the scene reads the timer store every frame, plus
+  `Date.now()`. It keeps no clock of its own, and the timer never depends on
+  it. Resets and recoveries ease the sand. A new phase after a finished one
+  turns the hourglass over (1.15 s), and the sand changes to the break colour
+  (soft blue) or back to violet.
+- **Glass:** `transmission` rendered milky on the transparent canvas and costs
+  a second full scene render every frame. The glass is now a reflective
+  physical material whose alpha follows its own reflected light, using
+  premultiplied blending. That gives clear glass, crisp sand and highlights
+  that glow over the aurora, at lower cost. Light mode draws the grains with
+  normal blending in a deep violet, because added light disappears on white.
+- **Frame rate:** on-demand rendering driven by a limiter, at 60 fps while
+  running and 30 fps when idle. It stops when hidden or scrolled away. Reduced
+  motion keeps a static 3D hourglass (no float, sway, parallax or flip),
+  redrawn about once a second. Off motion, the 2D setting, software or no
+  WebGL, a degraded GPU or a lost context show the SVG hourglass, which uses
+  the same volume maths. The SVG also covers the canvas while the 3D code
+  loads and until its first frame is drawn (shader compilation can take a
+  few hundred milliseconds), then crossfades out, so the ring is never empty.
+- **Frame:** a slow sway (±24°) around a small resting yaw rather than a full
+  rotation, so no pillar ever hides the stream.
+- `window.__focusflowHourglass` (emulator builds only) exposes what the scene
+  last drew, for the browser checks.
+
+### D-028 "GPU degraded" requires a sustained low frame rate
+
+drei's `PerformanceMonitor` counts every verdict, good or bad, toward
+`flipflops`. With `flipflops={4}`, a fast GPU was marked degraded after about
+12 s of good frames, and Auto then switched to 2D for the rest of the browser
+session (found during Phase 4 verification). Now only declines at the
+lowest resolution count: four consecutive ones, about 10 s at minimum DPR
+after the adaptive resolution has already bottomed out. Any good verdict
+resets the count.
+
+### D-029 Timer page layout
+
+- The timer, its controls and the session panel share one screen. The
+  hourglass ring is sized by viewport height so Start stays visible without
+  scrolling, from 390×664 phones to 1366×657 laptop viewports. On phones and
+  short laptop screens (≥1024 px wide, ≤820 px tall) the page heading is
+  visually hidden but kept for assistive tech.
+- The floating mini timer shows on every other page while a phase is running,
+  paused, or waiting after a completion. It sits above the mobile bottom bar
+  and offers pause/resume and a link back.
+- Minute labels around the ring each get a small scrim (D-021), and keep AA
+  contrast over the brighter timer-page aurora.
+- Shortcuts: Space or K (start, pause, resume), R (reset), S (skip or end),
+  1/2/3 (phases). They are ignored while typing, while a dialog is open, with
+  modifier keys, and Space on a focused control activates only that control.
+- The countdown digits roll, but the new digit starts only after the old one
+  has mostly left (0.14 s exit, 0.1 s delay, 0.3 s entry), so the time is
+  never shown double-exposed.

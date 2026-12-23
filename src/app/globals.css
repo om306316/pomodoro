@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Laptop-height desktops (e.g. 1366×657, 1536×750 browser viewports). */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 51.25rem));
 
 /* -------------------------------------------------------------------------- */
 /* Theme tokens → Tailwind                                                     */
@@ -462,6 +464,283 @@ html[data-motion="off"] .cat-border::after {
   scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Orbital timer. `--p` (0–1) is written by the progress loop.                */
+/* -------------------------------------------------------------------------- */
+
+.orbital {
+  --p: 0;
+  --orbit-a: var(--brand);
+  --orbit-b: var(--brand-2);
+  --orbit-line: color-mix(in oklch, var(--foreground) 14%, transparent);
+  --orbit-mark: rgb(66 71 88);
+}
+.dark .orbital {
+  --orbit-mark: rgb(176 182 198);
+}
+.orbital[data-tone="break"] {
+  --orbit-a: color-mix(in oklch, var(--chart-3) 80%, var(--brand-2));
+  --orbit-b: color-mix(in oklch, var(--brand-2) 65%, #8fd3ff);
+}
+.orbital-stop-a {
+  stop-color: color-mix(
+    in oklch,
+    var(--orbit-a) calc(100% - var(--p) * 40%),
+    var(--orbit-b)
+  );
+}
+.orbital-stop-b {
+  stop-color: var(--orbit-b);
+}
+.orbital-track {
+  fill: none;
+  stroke: var(--orbit-line);
+  stroke-width: 2;
+}
+.orbital-arc {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.orbital-glow {
+  fill: none;
+  stroke: var(--orbit-a);
+  stroke-width: 14;
+  stroke-linecap: round;
+  opacity: calc(0.2 + var(--p) * 0.4);
+}
+.orbital-head {
+  fill: color-mix(in oklch, var(--orbit-a) 35%, white);
+}
+.orbital-head-glow {
+  fill: var(--orbit-a);
+  opacity: 0.45;
+  filter: blur(4px);
+  transition: opacity 0.6s var(--ease-out-soft);
+}
+.orbital[data-running="false"] .orbital-head-glow {
+  opacity: 0.18;
+}
+.orbital-tick {
+  stroke: var(--orbit-line);
+  stroke-width: 1;
+}
+.orbital-tick-major {
+  stroke: color-mix(in oklch, var(--foreground) 32%, transparent);
+  stroke-width: 1.5;
+}
+.orbital-dashed {
+  fill: none;
+  stroke: color-mix(in oklch, var(--orbit-b) 40%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 1 7;
+}
+.orbital-faint {
+  fill: none;
+  stroke: color-mix(in oklch, var(--orbit-a) 18%, transparent);
+  stroke-width: 1;
+}
+.orbital-satellite {
+  fill: color-mix(in oklch, var(--orbit-b) 65%, white);
+}
+.orbital-satellite.dim {
+  opacity: 0.5;
+}
+.orbital-particle {
+  fill: color-mix(in oklch, var(--orbit-a) 55%, white);
+  animation: ff-twinkle 5.5s ease-in-out infinite;
+}
+.orbital-mark {
+  position: absolute;
+  translate: -50% -50%;
+  font:
+    500 10.5px/1 var(--font-geist-mono),
+    ui-monospace,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--orbit-mark);
+  isolation: isolate;
+  animation: ff-float-y 6s ease-in-out infinite;
+  /* A small soft scrim keeps the label readable over the brightest aurora. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -8px -10px;
+    z-index: -1;
+    border-radius: 999px;
+    background: var(--aurora-scrim);
+    filter: blur(3px);
+  }
+}
+.orbital-pulse {
+  border: 2px solid var(--orbit-a);
+  box-shadow:
+    0 0 48px 8px color-mix(in oklch, var(--orbit-a) 45%, transparent),
+    inset 0 0 36px 4px color-mix(in oklch, var(--orbit-b) 30%, transparent);
+}
+.orbit-svg {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+.orbit-spin {
+  animation: ff-orbit 60s linear infinite;
+  animation-play-state: paused;
+}
+.orbit-reverse {
+  animation-direction: reverse;
+}
+.orbital[data-running="true"] .orbit-spin {
+  animation-play-state: running;
+}
+.orbit-stage {
+  perspective: 1100px;
+}
+.orbit-plane-wrap {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--orbit-tilt));
+  transform-style: preserve-3d;
+}
+.orbit-plane {
+  position: absolute;
+  inset: 12%;
+  border-radius: 9999px;
+  border: 1.5px solid color-mix(in oklch, var(--orbit-b) 42%, transparent);
+  transform: rotateX(74deg);
+}
+.orbit-back {
+  clip-path: inset(0 0 50% 0);
+  opacity: 0.55;
+}
+.orbit-front {
+  clip-path: inset(50% 0 0 0);
+}
+.orbit-plane > .orbit-spin {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.orbit-satellite {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--orbit-b) 55%, white);
+  box-shadow: 0 0 14px 4px color-mix(in oklch, var(--orbit-b) 70%, transparent);
+}
+@keyframes ff-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ff-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+@keyframes ff-float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* SVG hourglass (fallback for the 3D scene)                                  */
+/* -------------------------------------------------------------------------- */
+
+/* Primary timer button: deepened accent gradient so white text stays ≥ 4.5:1. */
+.timer-primary {
+  background: linear-gradient(
+    120deg,
+    color-mix(in oklch, var(--brand) 62%, #160c3a),
+    color-mix(in oklch, var(--brand-2) 70%, #0a1640)
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 12px 32px -12px color-mix(in oklch, var(--brand) 75%, transparent);
+  transition: box-shadow 0.4s var(--ease-out-soft);
+}
+.timer-primary:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.26),
+    0 16px 40px -12px color-mix(in oklch, var(--brand) 90%, transparent);
+}
+.mini-timer-arc {
+  stroke: var(--brand);
+  transition: stroke-dashoffset 0.9s linear;
+}
+.mini-timer[data-tone="break"] .mini-timer-arc {
+  stroke: var(--success);
+}
+
+.hg2d-outline {
+  fill: none;
+  stroke: color-mix(in oklch, var(--foreground) 38%, transparent);
+  stroke-width: 1.4;
+}
+.hg2d-cap {
+  fill: color-mix(in oklch, var(--foreground) 28%, var(--surface-2));
+}
+.hg2d-pillar {
+  stroke: color-mix(in oklch, var(--foreground) 26%, transparent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.hg2d-shadow {
+  fill: color-mix(in oklch, var(--brand) 24%, transparent);
+  filter: blur(6px);
+}
+.hg-focus .hg2d-sand-hi {
+  stop-color: #c9b8ff;
+}
+.hg-focus .hg2d-sand-lo {
+  stop-color: #7a4cf5;
+}
+.hg-break .hg2d-sand-hi {
+  stop-color: #c4d9ff;
+}
+.hg-break .hg2d-sand-lo {
+  stop-color: #5287f5;
+}
+.hg2d-stream {
+  stroke: #b9a3ff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 3 5;
+  animation: ff-sand-stream 0.6s linear infinite;
+}
+.hg-break .hg2d-stream {
+  stroke: #9cc0ff;
+}
+@keyframes ff-sand-stream {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+html[data-motion="reduced"]
+  :is(.orbit-spin, .orbital-particle, .orbital-mark, .hg2d-stream),
+html[data-motion="off"] :is(.orbit-spin, .orbital-particle, .orbital-mark, .hg2d-stream) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion])
+    :is(.orbit-spin, .orbital-particle, .orbital-mark, .hg2d-stream) {
+    animation: none !important;
   }
 }
 
