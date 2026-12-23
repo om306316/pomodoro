@@ -4,7 +4,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function AppSkeleton() {
   return (
     <div className="flex min-h-dvh" aria-busy="true" aria-label="Loading FocusFlow">
-      <div className="app-backdrop" aria-hidden="true" />
       <div className="hidden w-[252px] shrink-0 flex-col gap-3 border-r border-sidebar-border p-4 md:flex">
         <Skeleton className="mb-4 h-8 w-32" />
         {Array.from({ length: 8 }, (_, i) => (

@@ -8,6 +8,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { SpotlightCard } from "@/components/reactbits/spotlight-card";
 import { Brand } from "@/components/shell/brand";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 
@@ -47,16 +48,6 @@ const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
 export function Landing({ cta }: { cta: ReactNode }) {
   return (
     <div className="relative min-h-dvh overflow-hidden">
-      <div className="app-backdrop" aria-hidden="true" />
-      <div
-        aria-hidden="true"
-        className="animate-drift pointer-events-none absolute top-[-18rem] left-1/2 h-[36rem] w-[60rem] -translate-x-1/2 rounded-full opacity-60 blur-3xl"
-        style={{
-          background:
-            "radial-gradient(closest-side, color-mix(in oklch, var(--ring) 28%, transparent), transparent)",
-        }}
-      />
-
       <header className="relative mx-auto flex h-16 max-w-6xl items-center justify-between px-5 md:px-8">
         <Brand />
         <ThemeToggle />
@@ -90,18 +81,20 @@ export function Landing({ cta }: { cta: ReactNode }) {
           className="mx-auto mt-24 grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
           {FEATURES.map(({ icon: Icon, title, body }) => (
-            <article
+            <SpotlightCard
               key={title}
               className="glass group rounded-2xl p-5 transition-transform duration-300 hover:-translate-y-0.5"
             >
-              <div className="mb-4 grid size-10 place-items-center rounded-xl border border-border-strong bg-surface-2">
-                <Icon className="size-[18px] text-brand" aria-hidden="true" />
-              </div>
-              <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                {body}
-              </p>
-            </article>
+              <article>
+                <div className="mb-4 grid size-10 place-items-center rounded-xl border border-border-strong bg-surface-2">
+                  <Icon className="size-[18px] text-brand" aria-hidden="true" />
+                </div>
+                <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                  {body}
+                </p>
+              </article>
+            </SpotlightCard>
           ))}
         </section>
       </main>

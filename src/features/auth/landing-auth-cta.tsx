@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { Magnet } from "@/components/reactbits/magnet";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "./auth-provider";
 import { POST_LOGIN_KEY } from "./auth-gate";
@@ -42,7 +43,9 @@ export function LandingAuthCta() {
   }
   return (
     <div className="flex flex-col items-center gap-3">
-      <SignInButton />
+      <Magnet>
+        <SignInButton />
+      </Magnet>
       {error ? (
         <p role="alert" className="max-w-sm text-sm text-destructive">
           {error}

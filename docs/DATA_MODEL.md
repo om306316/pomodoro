@@ -132,7 +132,7 @@ migrations.
 {
   appearance: { theme: "dark" | "light" | "system", accent: AccentColor,
                 motion: "full" | "reduced" | "off", reducedMotion: "system" | "always",
-                hourglass: "auto" | "3d" | "2d" | "off" },
+                hourglass: "auto" | "3d" | "2d" | "off", animatedBackground: boolean },
   timer:      { focusMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15,
                 longBreakInterval: 4, autoStartBreaks: false, autoStartFocus: false,
                 presets: [{ id, label, minutes, categoryId | null }] },

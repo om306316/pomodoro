@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
     motion: "full",
     reducedMotion: "system",
     hourglass: "auto",
+    animatedBackground: true,
   },
   timer: {
     focusMinutes: 25,
@@ -140,6 +141,10 @@ export function normalizeSettings(input: unknown): UserSettings {
         d.appearance.reducedMotion,
       ),
       hourglass: pick(HOURGLASS_MODES, appearance.hourglass, d.appearance.hourglass),
+      animatedBackground: bool(
+        appearance.animatedBackground,
+        d.appearance.animatedBackground,
+      ),
     },
     timer: {
       focusMinutes: Math.round(

@@ -43,6 +43,8 @@ export interface AppearanceSettings {
   motion: MotionLevel;
   reducedMotion: ReducedMotionPolicy;
   hourglass: HourglassMode;
+  /** Living aurora background; when false a static CSS gradient is used. */
+  animatedBackground: boolean;
 }
 
 export interface TimerSettings {

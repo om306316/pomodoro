@@ -5,6 +5,7 @@ import { ThemeProvider, useTheme } from "next-themes";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { LivingAuroraBackground } from "@/components/ambient/living-aurora-background";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { THEME_STORAGE_KEY } from "@/features/settings/appearance";
 import { useAppearance, useEffectiveMotion } from "@/features/settings/appearance-store";
@@ -40,6 +41,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       disableTransitionOnChange
     >
       <ThemeSync />
+      <LivingAuroraBackground />
       <MotionPolicy>
         <AuthProvider>
           <TooltipProvider delayDuration={250}>

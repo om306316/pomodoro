@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 export default function NotFound() {
   return (
     <div className="relative grid min-h-dvh place-items-center px-5">
-      <div className="app-backdrop" aria-hidden="true" />
       <EmptyState
         className="w-full max-w-lg"
         icon={Compass}

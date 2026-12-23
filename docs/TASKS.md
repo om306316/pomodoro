@@ -45,11 +45,41 @@ Two briefs are merged into one plan:
 
 ## Phase A — Animation & 3D infrastructure [V-A]
 
-- [ ] Audit dependencies (R3F, Drei, three, Motion already present); evaluate React Bits
-- [ ] Shared motion utilities (springs, presets, press/hover micro-interactions)
-- [ ] Shared 3D scene infrastructure: capability detection, adaptive quality, pause when hidden, lazy loading
-- [ ] Ambient aurora background (shader canvas, low-res, paused when hidden; CSS fallback)
-- [ ] Settings hooks for "3D effects on/off" and animation intensity
+- [x] Audit dependencies (R3F, Drei, three, Motion already present); React Bits evaluated → two components vendored (D-019)
+- [x] Shared motion utilities: springs/presets (`lib/motion.ts`), `AnimatedNumber`, `TextReveal`, `TiltSurface`, button press/hover feedback
+- [x] React Bits: `SpotlightCard` (landing features) and `Magnet` (sign-in CTA), with attribution and license
+- [x] Shared 3D scene infrastructure (`components/three`): WebGL tier detection (hardware / software / none), `resolveVisualMode`, `SceneCanvas` with adaptive DPR, GPU-degraded fallback, render-on-demand when hidden or off-screen, context-loss fallback
+- [x] Settings hooks for "3D effects" (Auto / 3D / 2D / Off, with a "Using: …" status line) and animation intensity
+
+### Living Aurora background (user-directed refinement of the Phase A background)
+
+- [x] One persistent raw-WebGL background mounted once in the root providers (never remounted per page, D-020)
+- [x] GLSL aurora: 3 warped curtain layers with rims, rays, a diagonal veil, corner light and volumetric beams; violet body, electric-blue crowns, occasional cyan; hue-preserving soft clip
+- [x] Sparse particle field (one draw call, GPU-animated drift, depth parallax, shimmer, cursor repulsion)
+- [x] Cursor halo and parallax, eased; slow automatic drift on touch devices / without a hover pointer
+- [x] Context-aware intensity: dashboard (subtle) < timer < focus mode, interpolated on route change
+- [x] Smooth dark ↔ light palette crossfade; separate light palette (lavender, pale blue, faint pink, off-white)
+- [x] Device-aware quality tiers (low / medium / high), 24–30 fps cap, adaptive downgrade on slow frames
+- [x] Pauses when the tab is hidden; one still frame for reduced motion or software WebGL; CSS gradient fallback for setting off, animations off, no WebGL, init failure or a lost context (recovers on restore)
+- [x] Persisted "Animated background" setting with a status line in Settings → Appearance
+- [x] Verified in Edge with hardware WebGL: every route, sidebar readability, click-through, dark/light, reduced motion, hidden tab, context loss/restore, mobile, 12-minute sustained run (see the Phase A notes below)
+- [ ] Re-check the timer and focus scenes on the finished Timer (Phase 4) and Focus Mode (Phase 8) screens
+
+**Phase A verification notes.** Rendering backend: hardware WebGL, ANGLE
+(Qualcomm Adreno X1-85, Direct3D 11), in both headed and headless Edge. At
+1440×900 the aurora renders a 648×405 buffer at the 30 fps cap with 140
+particles, about 0.1–0.3 ms of main-thread time per frame and no quality
+downgrades. One canvas survives client navigation, and the scene uniforms ease
+between routes. The canvas has `pointer-events: none` and controls stay
+clickable. Behaviour under each condition:
+
+| Condition           | Result                                   |
+| ------------------- | ---------------------------------------- |
+| Setting off         | static gradient, canvas removed          |
+| Reduced motion      | one still frame, 0 frames/2 s            |
+| Hidden tab          | paused, 0 frames/3 s                     |
+| Forced context loss | CSS layer shown, then rebuilt on restore |
+| Mobile 390×844      | low tier, 45 particles, 24 fps           |
 
 ## Phase 3 — Categories
 

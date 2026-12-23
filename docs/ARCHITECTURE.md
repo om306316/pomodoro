@@ -86,6 +86,12 @@ src/
     ui/                      shadcn/ui primitives (generated, lightly themed)
     shell/                   App chrome: sidebar, mobile nav, page header, user menu
     common/                  Shared presentational pieces (empty/error states, ...)
+    ambient/                 Living Aurora background (raw WebGL renderer, shaders,
+                             scene config, scene override store)
+    three/                   Shared R3F infrastructure: SceneCanvas, visual-mode policy
+    motion/                  Motion helpers: AnimatedNumber, TextReveal, TiltSurface
+    reactbits/               Vendored React Bits components (SpotlightCard, Magnet)
+  hooks/                     Small shared hooks (document visibility, local storage)
   features/                  Feature modules: components + hooks + pure logic
     auth/                    Auth provider, guard, sign-in button
     categories/              Category tree logic, CRUD dialogs, pickers
@@ -104,6 +110,8 @@ src/
   lib/
     firebase/                App/Auth/Firestore initialization, emulator wiring
     dates.ts, format.ts      Date keys, week math, duration formatting
+    motion.ts, motion-policy.ts  Spring/easing presets, effective-motion reader
+    webgl.ts                 WebGL capability tier + runtime GPU-degraded flag
     utils.ts                 `cn` helper (shadcn)
   providers/                 Composition of app-wide providers
   types/                     Shared domain types
@@ -182,8 +190,9 @@ the category path names at the time they were recorded.
 ## 5. UI system
 
 - **Identity:** a deep "midnight ink" canvas (`#0B0D12`), violet primary with
-  an electric-blue secondary used together only in the brand mark, timer ring
-  and key highlights, and a warm "sand" tone reserved for the hourglass.
+  an electric-blue secondary used together in the brand mark, timer rings,
+  key highlights and the Living Aurora background. The hourglass sand is
+  glowing violet (D-018).
   Typography pairs Geist (UI), Geist Mono (numbers, tabular figures) and
   Instrument Serif (display accents such as greetings and empty states).
 - **Surfaces:** layered backgrounds (`--surface-0/1/2`), subtle glass cards
@@ -206,6 +215,10 @@ the category path names at the time they were recorded.
   hourglass is shown and the device qualifies (WebGL2, not reduced motion, not
   low-power); otherwise an SVG/CSS hourglass renders. The canvas caps DPR and
   pauses when hidden.
+- The Living Aurora background is one persistent raw-WebGL canvas (no three.js
+  on ordinary pages). It renders at a fraction of screen resolution, capped at
+  24–30 fps, with no React work per frame. It stops when the tab is hidden and
+  draws a single frame under reduced motion (D-020).
 - Recharts and other heavy widgets are lazy loaded per route.
 - Timer accuracy is independent of rendering: frame drops in charts or 3D can
   only delay a repaint, never change elapsed time.

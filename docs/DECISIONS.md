@@ -156,3 +156,49 @@ Consequences:
 - "Ocean waves" is added to the ambient soundscapes.
 - Settings gain explicit "3D effects" and "animation intensity" controls (the
   existing `hourglass` and `motion` settings).
+
+### D-019 React Bits vendored, small motion utilities in-house
+
+React Bits components are copied into `src/components/reactbits/` with
+attribution (MIT + Commons Clause; using them inside an app is permitted; see
+the bundled LICENSE.md). We copy them instead of using their shadcn registry
+because the registry entries declare `motion@^12`, while the app uses Motion 15.
+Installing them would add a second Motion copy. Only `SpotlightCard` and
+`Magnet` are used, and both are adapted to the motion policy (no effect for
+touch input, reduced motion or motion off).
+
+`AnimatedNumber` (counter that writes the DOM text directly, so there are no
+per-frame React renders), `TextReveal` and `TiltSurface` (spring tilt with
+cursor illumination, mouse/pen only) are small in-house components built on
+Motion. Writing them was simpler than adapting library versions.
+
+### D-020 Living Aurora: one raw-WebGL canvas, not React Three Fiber
+
+The app background is a single `<canvas>` rendered by a small WebGL1
+renderer (`components/ambient/living-aurora/`). It is mounted once in the root
+providers, so it covers the landing page, the app routes and the full-screen
+focus route without remounting. Route changes only move the eased scene
+uniforms (dashboard < timer < focus); theme changes crossfade the palette.
+
+- **Why not R3F:** the background is visible on every page. Using R3F +
+  three.js for it would load several hundred kB of minified JavaScript, plus a
+  React reconciler, on every route just to draw one full-screen quad. Raw
+  WebGL keeps that bundle lazy-loaded for the hourglass only. The 3D hourglass
+  still uses R3F through `SceneCanvas`.
+- **Cost control:** the aurora is computed at 28–45% resolution into a
+  texture. A full-resolution composite then adds the cursor halo and dithering,
+  and the particles are drawn in one `POINTS` call, animated entirely in the
+  vertex shader (the WebGL1 equivalent of instancing). The frame rate is capped
+  at 24–30 fps, there are no React updates per frame, and quality steps down
+  if frames stay slow.
+- **Modes:** `animated` (full motion, hardware WebGL, setting on); `still`
+  (reduced motion or software rendering: one frame, no loop); `static`
+  (setting off, animations off, no WebGL, or initialization failure: CSS
+  gradients only). A lost GPU context shows the CSS layer until the browser
+  restores it, then the renderer is rebuilt.
+- **Colour:** the palette follows the accent: violet from `--ring`, blue from
+  `--brand-2`, with occasional cyan. Light mode has its own palette
+  (lavender, pale blue, faint pink on off-white) and blends towards the tint
+  instead of adding light.
+- The earlier draft background (`ambient-backdrop.tsx`) was replaced, not
+  kept alongside it.

@@ -33,7 +33,6 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (status === "unconfigured") {
     return (
       <div className="relative flex min-h-dvh flex-col">
-        <div className="app-backdrop" aria-hidden="true" />
         <EmulatorBadge />
         <div className="flex h-16 items-center px-5 md:px-8">
           <Brand />
