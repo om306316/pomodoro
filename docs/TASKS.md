@@ -92,12 +92,32 @@ review, now measure 5.61:1 and 5.69:1 or better.
 
 ## Phase 3 — Categories
 
-- [ ] Category CRUD with name, description, color, icon, target, active flag
-- [ ] Nested categories (max depth 4), move under another parent
-- [ ] Glass category cards with cursor tilt, illumination, animated border, spring expand revealing subcategories, stats and Start Focus [V-E]
-- [ ] Soft delete with confirmation preserving history
-- [ ] Start timer from a category
-- [ ] Unit tests for tree logic
+- [x] Category CRUD with name, description, color (14 swatches + custom), curated icon (48 Lucide icons), optional target hours per day/week/month, active flag, creation date
+- [x] Nested categories (max depth 4), move under another parent (whole subtree path rewritten in one batch)
+- [x] Glass category cards with cursor tilt, illumination in the category color, animated border, spring expand revealing subcategories, stats and Start Focus [V-E]
+- [x] Soft delete with confirmation preserving history, cascade to subcategories, Undo toast
+- [x] Start timer from any category or subcategory (`/timer/?category=…`; the timer consumes it in Phase 4)
+- [x] Unit tests for tree logic, templates and stats; CRUD + nesting tests against the emulator and rules
+- [x] Optional starter templates on the empty page (explicit click only; D-022)
+- [x] Real per-category statistics (today / week / month / all time / target progress) from `dailySummaries.byNode`; empty until sessions are recorded (Phase 5)
+
+**Phase 3 verification notes.** Tests: Vitest 36/36 (tree, templates, stats,
+dates, formatting), and the rules suite 25/25 run locally against the
+Firestore emulator (18 rules tests plus 7 repository CRUD/nesting tests that
+go through the real security rules: create with paths, edit + subtree move,
+rejecting a fifth level and cycles before writing, soft delete + restore,
+active toggle, template, cross-user denial). Browser (real Edge, emulator
+build, fresh user), 25 scripted checks, all passing, with no console errors:
+template creates 13 documents, empty name rejected, root created with color
+and target, fourth level created and fifth blocked, Amazon (with DSA › Arrays)
+moved under another root with all paths rewritten in Firestore, keyboard
+expand, Start focus link and navigation, deactivate + “Hide inactive”, delete
+dialog wording, 9 of 15 documents soft-deleted and kept, Undo restores all,
+hover tilt (`matrix3d`), 0 px horizontal overflow on mobile with a card
+expanded. Contrast audit on Categories (empty, grid and expanded card, both
+themes, desktop and mobile, 20 aurora cycle points + cursor halo): 0 failures,
+worst regular copy 4.73:1. The expanded card uses a denser fill (94%) so long
+text stays at AA over the brightest frames.
 
 ## Phase 4 — Timer
 

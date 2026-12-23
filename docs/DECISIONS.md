@@ -228,3 +228,30 @@ of the pixels behind it. It ran for 7 screens, dark and light, desktop and
 mobile. The `window.__livingAuroraSeek` hook it uses exists only in emulator
 builds. New screens that place text directly on the aurora must use
 `aurora-scrim` or a surface.
+
+### D-022 Optional category templates, never automatic
+
+The brief asks for no placeholder data. The empty Categories page therefore
+starts empty, and offers three starter structures (Company preparation with
+Amazon/Google/Microsoft › DSA/LLD/HLD, University semester, Learning a
+language) that are created only when the user clicks “Use template”. They
+become ordinary categories in one batch and can be edited or deleted like any
+other. No sessions, times or statistics are ever generated.
+
+### D-023 Category cards: in-place expansion, stats from summaries
+
+- **Expansion.** A card expands in place to the full grid row (spring layout
+  animation via Motion; neighbours glide to their new positions), rather than
+  opening a modal. That keeps the tree in context, works with touch and keeps
+  simple disclosure semantics (`aria-expanded` on the title button). One card
+  is expanded at a time. Tilt is pointer-only and disabled while expanded;
+  the animated border runs only on hover, focus or expansion.
+- **Statistics** (today, this week, this month, all time, target progress,
+  last studied) come from `dailySummaries.byNode`, so intermediate nodes count
+  their whole subtree and nothing is double-counted. Until Phase 5 records
+  sessions they show 0m with a note saying so.
+- **Start focus** links to `/timer/?category=<id>`; Phase 4's timer reads and
+  clears the parameter. Inactive categories (or ones under an inactive
+  ancestor) cannot start sessions.
+- **Sibling order** follows creation order (`order` is appended). Manual
+  reordering was not in the brief and is left out to keep the UI focused.

@@ -94,7 +94,8 @@ src/
   hooks/                     Small shared hooks (document visibility, local storage)
   features/                  Feature modules: components + hooks + pure logic
     auth/                    Auth provider, guard, sign-in button
-    categories/              Category tree logic, CRUD dialogs, pickers
+    categories/              Category tree logic, repository, provider, cards, dialogs
+    stats/                   Daily-summary listener + per-node statistics math
     timer/                   Pure engine, store, runtime, timer UI, mini timer
     sessions/                Session repository, history UI, manual entries
     heatmap/                 Year grid builder, heatmap UI, day breakdown
@@ -133,13 +134,16 @@ Rules of thumb:
 ### Providers (outer → inner)
 
 1. `ThemeProvider` (next-themes, `class` strategy, dark default) and
-   `MotionConfig` (reduced-motion policy from settings / OS).
+   `MotionConfig` (reduced-motion policy from settings / OS), plus the
+   persistent Living Aurora background.
 2. `AuthProvider` — wraps `onAuthStateChanged`; exposes `user`, `status`
    (`loading | signed-in | signed-out | unconfigured`), `signIn`, `signOut`.
-3. `UserDataProvider` (inside the authenticated layout) — one realtime
-   listener each for `categories`, `settings/preferences` and
-   `dailySummaries`. These are small, shared by most pages and served from
-   the offline cache on reload.
+3. Inside the authenticated layout, one realtime listener each, shared by every
+   page and served from the offline cache on reload:
+   `SettingsProvider` (`settings/preferences`), `SummariesProvider`
+   (`dailySummaries`) and `CategoriesProvider` (`categories`, including
+   soft-deleted ones so history can still name them; exposes the tree, an
+   id lookup and the write actions).
 4. `TimerRuntime` — a single component mounted in the authenticated layout that
    drives the timer clock, detects completion, plays sounds, shows
    notifications and records sessions. Pages render timer state from the store.
@@ -186,6 +190,16 @@ listener (a personal app has at most a few hundred) and builds the tree in
 memory. Deleting a category is a soft delete (`deletedAt`) so historical
 sessions keep resolving their name and color; sessions also carry a snapshot of
 the category path names at the time they were recorded.
+
+The pure logic (`features/categories/tree.ts`) builds the tree, validates a
+parent (no cycles, the moved subtree must fit within four levels), plans
+moves (the node and every live descendant get their new `ancestorIds`) and
+computes the soft-delete set. `repository.ts` turns each user action into a
+single Firestore batch, so a move or a cascading delete is atomic and works
+offline. A category is offered for new sessions only if it and all its
+ancestors are live and active. Per-category statistics are read from
+`dailySummaries.byNode` (inclusive totals along each session's historical
+path), never by querying sessions.
 
 ## 5. UI system
 
