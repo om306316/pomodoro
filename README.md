@@ -23,6 +23,7 @@ from your own recorded sessions; the app never shows sample or invented data.
 - [Scripts](#scripts)
 - [Testing](#testing)
 - [Deployment](#deployment)
+- [Android APK](#android-apk)
 - [Troubleshooting](#troubleshooting)
 - [Documentation](#documentation)
 
@@ -374,6 +375,39 @@ npx firebase-tools deploy --only hosting,firestore:rules,firestore:indexes --pro
   is stored in GitHub.
 
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) is the full step-by-step guide.
+
+## Android APK
+
+The [Android launcher](android/) opens <https://pomodoro-23910.web.app/> in a
+Trusted Web Activity, not an embedded WebView. Use Android 7+ with an up-to-date
+TWA browser such as Chrome and an internet connection. Web updates ship through
+Hosting. For a sideload, transfer the signed APK to the phone, open it, and
+allow installation from that source if prompted.
+
+To rebuild, set `JAVA_HOME` (JDK 21 or 25) and `ANDROID_HOME` (SDK Platform 36,
+Build Tools 36.0.0) and put Gradle 9.1.0 on `PATH`. In PowerShell at the repo
+root, point `$keys` at the private signing directory **outside** the repo:
+
+```powershell
+$keys = "$env:LOCALAPPDATA\focusflow-tools\android-signing"
+$signer = "$env:ANDROID_HOME\build-tools\36.0.0\apksigner.bat"
+gradle -p android assembleRelease
+& $signer sign --ks "$keys\focusflow-release.p12" --ks-key-alias focusflow `
+  --ks-pass "file:$keys\focusflow-release.pass" --out FocusFlow.apk `
+  android\build\outputs\apk\release\FocusFlow-release-unsigned.apk
+& $signer verify --verbose --print-certs FocusFlow.apk
+```
+
+To test the launch intent, set `$env:FOCUSFLOW_APK = (Resolve-Path .\FocusFlow.apk).Path`
+and run `gradle -p android testDebugUnitTest` (use an x64 JDK on Windows).
+Robolectric loads the signed APK's manifest and resources and runs the launcher
+on the JVM with a simulated browser. This does not install the APK on a device.
+
+Back up the keystore and password securely. Updates need the same signing key
+and a higher `versionCode`. The certificate SHA-256 must match
+[assetlinks.json](public/.well-known/assetlinks.json), served as JSON at
+`https://pomodoro-23910.web.app/.well-known/assetlinks.json` without a redirect.
+Until the browser verifies this association, it can show its address bar.
 
 ## Troubleshooting
 

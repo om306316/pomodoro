@@ -20,6 +20,18 @@
 # production
 /build
 
+# Android
+/android/.gradle/
+/android/build/
+/android/local.properties
+*.apk
+*.aab
+*.idsig
+*.jks
+*.keystore
+*.p12
+*.pass
+
 # misc
 .DS_Store
 *.pem
