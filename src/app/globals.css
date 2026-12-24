@@ -839,24 +839,31 @@ html[data-motion="off"] .cat-border::after {
     transform 0.45s var(--ease-out-soft),
     opacity 0.3s var(--ease-out-soft);
 }
-/* Gait: trotting legs, a swaying tail and a light bob. It freezes mid-stride
-   while paused and is absent when motion is reduced or off. */
-.timer-cat[data-gait="on"]:is([data-pose="run"], [data-pose="pause"]) .timer-cat-leg {
+/* Gait: trotting legs, a swaying tail and a light bob while running; absent
+   when motion is reduced or off. Paused, the running figure gives way to a
+   still, seated cat at the same spot. */
+.timer-cat-stride,
+.timer-cat-sit {
+  transition: opacity 0.25s var(--ease-out-soft);
+}
+.timer-cat-sit,
+.timer-cat[data-pose="pause"] .timer-cat-stride {
+  opacity: 0;
+}
+.timer-cat[data-pose="pause"] .timer-cat-sit {
+  opacity: 1;
+}
+.timer-cat[data-gait="on"][data-pose="run"] .timer-cat-leg {
   animation: ff-cat-leg 0.34s ease-in-out infinite alternate;
 }
-.timer-cat[data-gait="on"]:is([data-pose="run"], [data-pose="pause"])
-  .timer-cat-leg.is-b {
+.timer-cat[data-gait="on"][data-pose="run"] .timer-cat-leg.is-b {
   animation-delay: -0.34s;
 }
-.timer-cat[data-gait="on"]:is([data-pose="run"], [data-pose="pause"]) .timer-cat-tail {
+.timer-cat[data-gait="on"][data-pose="run"] .timer-cat-tail {
   animation: ff-cat-tail 0.68s ease-in-out infinite alternate;
 }
-.timer-cat[data-gait="on"]:is([data-pose="run"], [data-pose="pause"]) .timer-cat-body {
+.timer-cat[data-gait="on"][data-pose="run"] .timer-cat-body {
   animation: ff-cat-bob 0.17s ease-in-out infinite alternate;
-}
-.timer-cat[data-gait="on"][data-pose="pause"]
-  :is(.timer-cat-leg, .timer-cat-leg.is-b, .timer-cat-tail, .timer-cat-body) {
-  animation-play-state: paused;
 }
 /* Resting at the finish: legs tucked under a loaf, tail curled, eye closed. */
 .timer-cat[data-pose="rest"] .timer-cat-body {

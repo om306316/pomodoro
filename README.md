@@ -43,9 +43,9 @@ from your own recorded sessions; the app never shows sample or invented data.
   Three Fiber) whose sand drains with the session. Devices without WebGL, or
   with a struggling GPU, get a lightweight SVG hourglass instead.
 - A small **running cat** on a track below the controls moves with real
-  elapsed time. It pauses mid-stride when you pause and lies down at the
-  finish line when a session completes naturally. Skipped or reset sessions
-  send it back to the start.
+  elapsed time. When you pause, it sits down right where it stopped, and it
+  lies down at the finish line when a session completes naturally. Skipped
+  or reset sessions send it back to the start.
 - Gentle synthesized chimes for focus and break completion (or your own audio
   file), completion animations, optional browser notifications, and an
   optional auto-start for breaks or focus.

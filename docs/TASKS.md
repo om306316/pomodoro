@@ -399,3 +399,15 @@ completion rested it exactly at the right end (runner right 876 = track right
 removed the gait. The contrast audit's results are in D-037. Prettier, ESLint,
 TypeScript, 107 unit tests and 7/7 Playwright tests pass. Timer logic is
 unchanged.
+
+## Post-launch — seated pause cat and bug sweep
+
+- [x] Paused timer: the cat sits still (upright chest, folded haunches, paws on the track, tail on the ground) at the paused position instead of freezing mid-stride; Resume runs on from the same spot (D-039)
+
+**Verification notes (cat).** In Edge with real 1-minute focus and short-break
+sessions: pausing showed the seated figure (opacity 1, running figure 0, no
+gait animation) at the same progress and pixel position 1.5 s later, after a
+reload, and in fullscreen Focus Mode; Resume returned to the running figure
+from that progress. Light theme (break), dark theme and a 390×844 phone with
+reduced motion all showed the seated pose. Before/after crops are in the
+session evidence folder. The cat E2E test now asserts the seated pose.

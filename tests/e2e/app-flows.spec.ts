@@ -296,11 +296,31 @@ test("runs the progress cat with the timer and rests it at the finish", async ({
 
   await timer.getByRole("button", { name: "Pause" }).click();
   await expect(cat).toHaveAttribute("data-pose", "pause");
+  const figures = () =>
+    cat.evaluate((el) => {
+      const opacity = (selector: string) =>
+        Number(getComputedStyle(el.querySelector(selector)!).opacity);
+      return {
+        sit: opacity(".timer-cat-sit"),
+        stride: opacity(".timer-cat-stride"),
+        gait: getComputedStyle(el.querySelector(".timer-cat-leg")!).animationName,
+      };
+    });
+  await expect.poll(figures, { message: "paused cat sits still" }).toEqual({
+    sit: 1,
+    stride: 0,
+    gait: "none",
+  });
   const paused = await progress();
+  const pausedLeft = (await edges()).left;
   await page.waitForTimeout(1200);
   expect(await progress(), "paused cat holds its place").toBe(paused);
+  expect((await edges()).left).toBe(pausedLeft);
   await timer.getByRole("button", { name: "Resume" }).click();
+  await expect(cat).toHaveAttribute("data-pose", "run");
+  await expect.poll(figures).toMatchObject({ sit: 0, stride: 1 });
   await expect.poll(progress).toBeGreaterThan(paused);
+  expect(await progress(), "resumes from the same spot").toBeLessThan(paused + 0.05);
 
   // Move the persisted start back so the phase ends in a few seconds; the
   // reload also exercises recovery from the stored timestamps.

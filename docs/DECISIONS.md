@@ -557,12 +557,15 @@ reaches the end when time is up.
   CSS variable on animation frames (no React renders), like the orbital ring.
   The track is an inline-size container, so the cat travels from the left
   edge to `100cqw − cat width` and stays fully visible at both ends.
-- Running: legs trot, the tail sways and the body bobs. Paused: position and
-  gait freeze mid-stride. Natural completion: the cat rests at the right end
-  in a loaf pose (legs tucked, tail curled, eye closed) until the next phase
-  starts. Skipped, ended-early and reset phases return it to the left. Reduced
-  or no motion removes the gait and pose transitions; the position still
-  tracks time.
+- Running: legs trot, the tail sways and the body bobs. Paused: the running
+  figure crossfades to a still, seated cat (upright chest and head, folded
+  haunches, front paws on the track, tail resting on the ground) at exactly
+  the paused position, for focus and breaks alike; Resume runs on from that
+  spot. Natural completion: the cat rests at the right end in a loaf pose
+  (legs tucked, tail curled, eye closed) until the next phase starts. Skipped,
+  ended-early and reset phases return it to the left. Reduced or no motion
+  removes the gait and pose transitions (the seated pose still appears); the
+  position still tracks time.
 - The cat is decorative (`aria-hidden`); the countdown and ring already
   announce progress. Timer logic is unchanged.
 - Layout: desktop sizes keep 0 px overflow; the ring gives up the cat's row,
