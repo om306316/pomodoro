@@ -50,3 +50,6 @@ next-env.d.ts
 /test-results/
 *-debug.log
 
+
+# Firebase CLI deploy cache
+.firebase/
