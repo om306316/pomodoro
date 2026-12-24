@@ -292,7 +292,7 @@ setup are implemented and recorded under Phase 10 below.
 
 ## Phase 10 — Testing, performance, deployment
 
-- [x] Firestore rules test job configured in CI (Java 21)
+- [x] Firestore rules tests: 29/29 locally (JDK 25) and a CI job (Temurin 25)
 - [x] Playwright end-to-end tests against emulators
 - [x] Performance pass (bundle, lazy loading, 3D budget)
 - [x] GitHub Actions CI + gated Firebase deployment workflow for `main`
@@ -303,9 +303,12 @@ tests and the final optimized static production build pass. The local
 Playwright suite passes 3/3 tests against the production export and local
 Auth/Firestore emulators: journal save/reload, timer start/pause/resume and
 mobile width checks on all 10 signed-in routes at 390 px, with no page errors.
-`npm run test:rules` was attempted locally but could not start because `java`
-is not on this machine's PATH. The workflow explicitly installs Java 21 and
-runs the rules suite; GitHub Actions has not been run for this revision. No
+The Firestore rules suite (`npm run test:rules`) passes 29/29 in 3 files
+locally with the user-scoped JDK 25 set via `JAVA_HOME`, run on isolated
+emulator ports alongside the running development emulators. The workflow
+installs Temurin 25 for the rules and E2E jobs (firebase-tools 15 accepts
+Java 21 but warns that version 16 requires 25); GitHub Actions has not been
+run for this revision. No
 Firebase project or production credentials were provided, so no deployment
 was attempted. The deploy job skips until the documented project variables
 and Workload Identity Federation secrets are added.

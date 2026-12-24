@@ -407,7 +407,7 @@ resets the count.
 
 ### D-032 Emulator CI, deployment identity and mobile orbit clipping
 
-- CI runs on Node 22 and Java 21. Playwright serves the built static export with
+- CI runs on Node 22 and Temurin Java 25 (D-014). Playwright serves the built static export with
   the Auth, Firestore and Hosting emulators; the emulator-only sign-in helper
   is compiled only when `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true`.
 - Firebase deploy is gated on the `main` branch after all checks. It builds

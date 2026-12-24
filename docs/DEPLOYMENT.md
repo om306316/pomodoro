@@ -18,7 +18,8 @@ this repository.
    `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true` and use the `demo-focusflow`
    project ID, then run `npm run emulators` in a separate terminal.
 
-The emulator command needs Java 21 or later. Emulator users and data are local
+The emulator command needs Java 21 or later (25 recommended; firebase-tools 16
+drops older versions). Emulator users and data are local
 test data; they are not production data.
 
 ## GitHub Actions
@@ -27,7 +28,7 @@ test data; they are not production data.
 production build on pull requests and pushes to `main`. Separate jobs run
 Firestore security-rule tests and Playwright against the production static
 export plus the Auth, Firestore and Hosting emulators. CI uses Node.js 22 LTS
-and Java 21; no Firebase project secrets are needed for these jobs.
+and Temurin Java 25; no Firebase project secrets are needed for these jobs.
 
 After all checks pass, pushes to `main` deploy Hosting, Firestore rules and
 indexes only when the production configuration is present. Until then, the
@@ -75,7 +76,7 @@ npm run build
 npm run test:e2e
 ```
 
-`npm run test:rules` and `npm run test:e2e` require Java 21 or later for the
+`npm run test:rules` and `npm run test:e2e` require Java 21 or later (25 recommended) for the
 Firestore emulator. The Playwright test uses an emulator-only sign-in helper
 that is not installed when the app is built against a real Firebase project.
 If Auth and Firestore emulators are already running and Hosting is started

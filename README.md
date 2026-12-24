@@ -7,9 +7,9 @@ ambient focus mode — built with Next.js, Tailwind CSS, shadcn/ui, Motion,
 Recharts, React Three Fiber and Firebase.
 
 > **Status:** Phases 1–10 and the visual verification phase are implemented.
-> Local emulator-backed E2E tests pass; the Firestore rules suite could not run
-> locally because Java is unavailable. GitHub Actions has not run for this
-> revision, and production deployment awaits Firebase project setup. See
+> Local emulator-backed E2E tests and the Firestore rules suite (29/29, JDK 25)
+> pass. GitHub Actions has not run for this revision, and production
+> deployment awaits Firebase project setup. See
 > [docs/TASKS.md](docs/TASKS.md) for verification details.
 
 ## Documentation
@@ -26,7 +26,8 @@ Recharts, React Three Fiber and Firebase.
 
 - Node.js 22.12+ (CI uses Node 22 LTS; local `.nvmrc` selects Node 26)
 - npm 10+
-- Java 21+ only for Firebase emulators, rules tests and E2E tests
+- Java 21+ (25 recommended; CI uses Temurin 25) only for Firebase emulators,
+  rules tests and E2E tests. firebase-tools warns that version 16 drops Java < 25.
 
 ## Getting started
 
