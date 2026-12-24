@@ -170,6 +170,23 @@ bucket or third-party audio URL is used.
 | `tomorrow`                | string (≤ 4000) |
 | `createdAt` / `updatedAt` | Timestamp       |
 
+Journal saves preserve `createdAt` on edits and update `updatedAt` with the
+server timestamp. The recent-entry listener orders by the stored `dateKey`
+descending and is limited to 180 entries.
+
+## Data exports
+
+The browser-generated JSON backup has `formatVersion: 1`, `exportedAt`
+(ISO-8601), `userId`, the user's profile, categories, sessions, daily
+summaries, preferences and journal entries. Firestore timestamps are converted
+to ISO-8601 strings. It contains only the signed-in user's records and is
+downloaded locally.
+
+The CSV download contains session records sorted by start time, with date,
+timestamps, focus/configured/paused milliseconds, completion status, mode,
+category path and notes. Cells are quoted and escaped; spreadsheet formula
+prefixes in text fields are neutralized.
+
 ## Queries and indexes
 
 | Screen            | Query                                                                                | Index                  |
@@ -177,7 +194,7 @@ bucket or third-party audio URL is used.
 | Shell (all pages) | `categories` (all), `settings/preferences`, `dailySummaries` (all)                   | automatic              |
 | History           | Latest 50 `sessions`, ordered by `startedAt desc`; older pages use a document cursor | automatic single-field |
 | Day detail        | `sessions` where `dateKey == d`                                                      | automatic              |
-| Journal           | `journal` ordered by document ID desc, limited                                       | automatic              |
+| Journal           | `journal` ordered by `dateKey desc`, limited                                         | automatic              |
 
 No composite indexes are required; `firestore.indexes.json` is kept (empty) so
 deploys stay declarative.

@@ -391,3 +391,15 @@ resets the count.
 - Browser notifications are opt-in. The app requests browser permission only
   when the user enables notifications, and the app preference remains
   separate from the browser's permission state.
+
+### D-031 Daily reflection, exports and real-data insights
+
+- Journal entries use one document per local date. The transaction preserves
+  `createdAt` on edits and writes server timestamps for `createdAt`/`updatedAt`
+  on creation. Recent entries sort by the validated `dateKey` field; descending
+  document-ID scans are not supported by the Firestore emulator.
+- JSON backup and session CSV are generated and downloaded in the browser from
+  the signed-in user's permitted documents. CSV text is quoted and protects
+  against spreadsheet-formula injection; no export is uploaded elsewhere.
+- Dashboard insights derive only from `dailySummaries` and category totals.
+  Empty history produces an explicit no-data message, never example activity.

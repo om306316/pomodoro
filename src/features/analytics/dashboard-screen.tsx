@@ -19,6 +19,7 @@ import {
 } from "./metrics";
 import { CategoryDonutChart, FocusTrendChart } from "./analytics-charts";
 import { MetricCard } from "./metric-card";
+import { ProductivityInsights } from "./productivity-insights";
 import { useCurrentMinute } from "./use-current-minute";
 
 export function DashboardScreen() {
@@ -152,9 +153,15 @@ export function DashboardScreen() {
 
           <GoalsPanel now={now} />
 
-          <section className="space-y-4" aria-labelledby="insights-title">
+          <ProductivityInsights
+            summaries={summaries}
+            categories={categories}
+            anchor={now}
+          />
+
+          <section className="space-y-4" aria-labelledby="patterns-title">
             <div>
-              <h2 id="insights-title" className="text-lg font-semibold tracking-tight">
+              <h2 id="patterns-title" className="text-lg font-semibold tracking-tight">
                 Focus patterns
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">

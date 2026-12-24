@@ -273,10 +273,22 @@ owns the committed Playwright configuration, end-to-end suite and CI wiring.
 
 ## Phase 9 — Settings, journal, export, extras
 
-- [ ] Full settings page (appearance incl. 3D toggle + animation intensity, timer, sound, productivity, account)
-- [ ] Daily journal
-- [ ] CSV / JSON export
-- [ ] Productivity insights from real data
+- [x] Full settings page (appearance incl. 3D toggle + animation intensity, timer, sound, productivity, account)
+- [x] Daily journal
+- [x] CSV / JSON export
+- [x] Productivity insights from real data
+
+**Phase 9 verification notes.** Prettier, TypeScript, ESLint, all 107 Vitest
+tests and the optimized static production build pass; `/journal/` is included
+in the export. Headless Edge against the local Auth/Firestore emulators saved
+and reloaded timer/productivity preferences and a journal entry, downloaded
+both export formats, and confirmed the JSON backup contains those persisted
+records. The unit suite verifies populated CSV ordering, quoting and formula
+neutralization. At 390×844, the Journal has no horizontal overflow. With no
+sessions recorded, dashboard insights show the explicit no-data state and no
+sample metrics; the browser run reported no page or console errors. All test
+data was emulator-only. The dedicated rules suite and committed E2E/CI setup
+remain Phase 10 work.
 
 ## Phase 10 — Testing, performance, deployment
 

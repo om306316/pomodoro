@@ -4,7 +4,9 @@ import { PageHeader } from "@/components/shell/page-header";
 import { AccountSettings } from "./account-settings";
 import { AppearanceSettings } from "./appearance-settings";
 import { DataSettings } from "./data-settings";
+import { ProductivityPreferences } from "./productivity-preferences";
 import { SoundSettings } from "./sound-settings";
+import { TimerPreferences } from "./timer-preferences";
 
 export function SettingsScreen() {
   return (
@@ -15,7 +17,9 @@ export function SettingsScreen() {
       />
       <div className="grid max-w-3xl grid-cols-1 gap-6">
         <AppearanceSettings />
+        <TimerPreferences />
         <SoundSettings />
+        <ProductivityPreferences />
         <DataSettings />
         <AccountSettings />
       </div>

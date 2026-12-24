@@ -100,15 +100,15 @@ src/
                              full-screen Focus Mode screen
     sessions/                Session repository, history UI, manual entries
     heatmap/                 Year grid builder, heatmap UI, day breakdown
-    analytics/               Metric/streak/insight math, charts, dashboard widgets
+    analytics/               Metric/streak math, data-derived insights, charts
     goals/                   Goal progress logic + widgets
     reports/                 Weekly report
-    journal/                 Daily journal
-    settings/                Settings schema/defaults, settings UI
+    journal/                 Date-keyed journal entries, subscription + transaction writes
+    settings/                Settings schema/defaults, appearance, timer, productivity UI
     audio/                   Web Audio synthesized chimes + ambient soundscapes
     notifications/           Goal, streak and phase-completion browser alerts
     hourglass/               3D hourglass (R3F) + SVG fallback
-    export/                  CSV / JSON export
+    export/                  User-scoped JSON backup + session CSV serialization
   lib/
     firebase/                App/Auth/Firestore initialization, emulator wiring
     dates.ts, format.ts      Date keys, week math, duration formatting
@@ -270,6 +270,15 @@ path), never by querying sessions.
 - Timer accuracy is independent of rendering: frame drops in charts or 3D can
   only delay a repaint, never change elapsed time.
 - Analytics are computed from daily summaries with memoized pure functions.
+- Productivity insights compare actual daily summaries, weekday averages and
+  subject totals. With no recorded focus, the dashboard shows a no-data state
+  instead of synthesizing sample activity.
+- Journal entries are keyed by the user's local `YYYY-MM-DD` date. Writes use a
+  transaction to preserve `createdAt` while refreshing `updatedAt`; the recent
+  list orders by the stored `dateKey`.
+- Data exports run in the browser under the signed-in user's Firestore rules.
+  JSON includes that user's profile and app records; CSV contains recorded
+  sessions. Neither export sends data to another service.
 
 ## 7. Accessibility
 
