@@ -184,10 +184,18 @@ files.
 
 ## Phase 5 — Sessions & history
 
-- [ ] Session recording (completed / partial) with daily summary aggregates (`completedPomodoros`, `byNode`)
-- [ ] History page: list, filters, search, daily summaries
-- [ ] Notes, manual add, corrections, delete
-- [ ] Rebuild statistics from sessions
+- [x] Session recording (completed / partial) with daily summary aggregates (`completedPomodoros`, `byNode`)
+- [x] History page: list, filters, search, daily summaries
+- [x] Notes, manual add, corrections, delete
+- [x] Rebuild statistics from sessions (Settings → Data)
+
+**Phase 5 verification notes.** Vitest 82/82; Firestore rules/repository tests
+29/29 against the local emulator with JDK 25; production build, typecheck,
+lint and changed-file formatting checks pass. Headless Edge against the
+emulator build verified a manual entry, note edit, correction across dates
+with adjusted totals, deletion, search/status/date filters, a completed
+one-minute custom timer (1m focused, 0 completed Pomodoros), and the Settings
+rebuild confirmation. Test records were kept in the local emulator only.
 
 ## Phase 6 — Heatmap
 

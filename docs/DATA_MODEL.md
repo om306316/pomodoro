@@ -6,7 +6,7 @@ between users and no collection lives outside `users/{uid}`.
 ```
 users/{uid}                              profile
 users/{uid}/categories/{categoryId}      category tree nodes
-users/{uid}/sessions/{sessionId}         immutable focus-session records
+users/{uid}/sessions/{sessionId}         recorded focus-session records
 users/{uid}/dailySummaries/{YYYY-MM-DD}  per-day aggregates (derived)
 users/{uid}/settings/preferences         all user preferences (one document)
 users/{uid}/journal/{YYYY-MM-DD}         daily journal entries
@@ -57,8 +57,8 @@ single batch.
 
 ## `sessions/{sessionId}`
 
-One document per recorded focus period. The document ID is generated on the
-client when the focus phase starts, which makes recording idempotent.
+One document per recorded focus period. The timer generates its document ID
+when the focus phase starts, making outbox retries idempotent.
 
 | Field                     | Type                                     | Notes                                                     |
 | ------------------------- | ---------------------------------------- | --------------------------------------------------------- |
@@ -92,9 +92,12 @@ Abandoned sessions (reset before completion) are not written at all.
 
 ## `dailySummaries/{dateKey}`
 
-Derived aggregates maintained in the **same atomic batch** as every session
-create, correction or delete (using `increment()`), so they never need a
-separate backfill in normal operation.
+Derived aggregates maintained in the **same Firestore transaction** as every
+session create, correction or delete. The transaction applies a deterministic
+delta to the current summary rather than using blind increments; the session
+document ID makes a retried timer write a no-op. Corrections subtract the old
+session values and add the corrected values, including when the date or
+historical category path changes.
 
 | Field                | Type                | Notes                                                                             |
 | -------------------- | ------------------- | --------------------------------------------------------------------------------- |
@@ -120,7 +123,8 @@ batch; "Rebuild statistics" recomputes all maps from each session's stored path.
 Reads: the dashboard, heatmap, analytics and weekly report subscribe to this
 collection once (≈ one small document per active day). If anything ever
 drifts, Settings → Data → "Rebuild statistics" recomputes every summary from
-the session records.
+the session records, checks for concurrent summary changes and retries up to
+three times. Empty summaries are removed; session records are never changed.
 
 ## `settings/preferences`
 
@@ -162,15 +166,18 @@ settings document only records which sound is selected.
 
 ## Queries and indexes
 
-| Screen            | Query                                                                      | Index                  |
-| ----------------- | -------------------------------------------------------------------------- | ---------------------- |
-| Shell (all pages) | `categories` (all), `settings/preferences`, `dailySummaries` (all)         | automatic              |
-| History           | `sessions` where `startedAt` in a date window, ordered by `startedAt desc` | automatic single-field |
-| Day detail        | `sessions` where `dateKey == d`                                            | automatic              |
-| Journal           | `journal` ordered by document ID desc, limited                             | automatic              |
+| Screen            | Query                                                                                | Index                  |
+| ----------------- | ------------------------------------------------------------------------------------ | ---------------------- |
+| Shell (all pages) | `categories` (all), `settings/preferences`, `dailySummaries` (all)                   | automatic              |
+| History           | Latest 50 `sessions`, ordered by `startedAt desc`; older pages use a document cursor | automatic single-field |
+| Day detail        | `sessions` where `dateKey == d`                                                      | automatic              |
+| Journal           | `journal` ordered by document ID desc, limited                                       | automatic              |
 
 No composite indexes are required; `firestore.indexes.json` is kept (empty) so
 deploys stay declarative.
+
+History search, category/status filters and date bounds are applied in memory
+to the loaded pages. Search covers notes, category names and session mode.
 
 ## Security rules summary
 

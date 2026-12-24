@@ -18,7 +18,9 @@ import { useUser } from "@/features/auth/auth-provider";
 import { useCategories } from "@/features/categories/categories-provider";
 import { isSelectable, pathTo } from "@/features/categories/tree";
 import { useSettings } from "@/features/settings/settings-provider";
+import { recordTimerSession } from "@/features/sessions/repository";
 import { formatDuration } from "@/lib/format";
+import { requireFirebase } from "@/lib/firebase/client";
 import { useTimerNow } from "./clock";
 import * as engine from "./engine";
 import { PHASE_LABEL, formatClock } from "./format";
@@ -136,6 +138,58 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(id);
   }, []);
   const ready = waited || (!settingsLoading && !categoriesLoading);
+
+  // Persist focus records only after their undo window closes. The outbox
+  // remains durable on failures, and the repository makes retries idempotent.
+  useEffect(() => {
+    let cancelled = false;
+    let retryTimer: number | null = null;
+
+    const flush = async () => {
+      const due = engine.dueRecords(store.getState(), Date.now());
+      for (const record of due) {
+        try {
+          await recordTimerSession(requireFirebase().db, user.uid, record);
+          await store.dispatch((current, ctx) =>
+            engine.removeFromOutbox(current, [record.sessionId], ctx),
+          );
+          toast.dismiss("session-write-error");
+        } catch (error) {
+          console.error("FocusFlow: couldn't persist a focus session", error);
+          toast.error("Focus session is still queued", {
+            id: "session-write-error",
+            description:
+              error instanceof Error
+                ? `${error.message} We'll retry automatically.`
+                : "We'll retry automatically when the connection is available.",
+          });
+          if (!cancelled) {
+            retryTimer = window.setTimeout(() => void flush(), 15_000);
+          }
+          return;
+        }
+        if (cancelled) return;
+      }
+
+      const nextDue = store
+        .getState()
+        .outbox.map((record) => record.notBefore)
+        .filter((at) => at > Date.now())
+        .sort((a, b) => a - b)[0];
+      if (nextDue !== undefined && !cancelled) {
+        retryTimer = window.setTimeout(
+          () => void flush(),
+          Math.max(0, nextDue - Date.now()) + 25,
+        );
+      }
+    };
+
+    void flush();
+    return () => {
+      cancelled = true;
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+    };
+  }, [store, state.outbox, user.uid]);
 
   useEffect(() => {
     if (!ready) return;

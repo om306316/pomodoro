@@ -194,12 +194,14 @@ using the same maths. `hourglass.tsx` picks 3D / 2D / nothing from the
 
 ### Session recording
 
-A completed (or partially completed) focus phase becomes an immutable
-`users/{uid}/sessions/{sessionId}` document. In the same atomic batch the
-matching `dailySummaries/{date}` document is incremented, which lets the
+A completed (or partially completed) focus phase becomes a
+`users/{uid}/sessions/{sessionId}` document. In the same Firestore transaction
+the matching `dailySummaries/{date}` document is adjusted, which lets the
 heatmap, dashboard and reports read at most one small document per active day
 instead of every session. A "Rebuild statistics" action in Settings can
-recompute all summaries from session records if they ever drift.
+recompute all summaries from session records if they ever drift. Corrections
+and deletions adjust the aggregate using the session's stored historical path;
+rebuilds check for concurrent writes before replacing each day's summary.
 
 ### Category hierarchy
 

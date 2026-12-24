@@ -93,11 +93,13 @@ synthesized with the Web Audio API — no third-party audio files, no licensing
 questions, no network fetches. Users can pick a custom audio file per event;
 it is stored only on that device (IndexedDB).
 
-### D-013 History search is client-side
+### D-013 History search and filters are client-side
 
-Firestore has no full-text search. History loads sessions for a date window
-(30 days by default, extendable) and filters/searches notes and category names
-in memory.
+Firestore has no full-text search. History subscribes to the latest 50 sessions
+ordered by start time and pages older records with a document cursor. Search
+across notes, category names and mode, plus category, status and date filters,
+run in memory over the pages already loaded; the user can load older sessions
+when they need them.
 
 ### D-014 Local Java for emulators
 
