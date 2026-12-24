@@ -167,7 +167,10 @@ test("opens focus mode in browser fullscreen without disturbing the timer", asyn
   await expect.poll(isFullscreen).toBe(true);
   const primary = focus.locator(".timer-primary");
   await expect(primary).toHaveAttribute("data-state", "running");
-  await expect(focus.getByRole("button", { name: "Exit fullscreen" })).toBeVisible();
+  // In fullscreen the header offers one exit: Exit focus mode leaves both.
+  await expect(focus.getByRole("button", { name: "Exit focus mode" })).toBeVisible();
+  await expect(focus.getByRole("button", { name: /fullscreen/i })).toHaveCount(0);
+  await expect(focus.locator("header button")).toHaveCount(1);
   await expect(primary).toBeInViewport({ ratio: 1 });
   await expect
     .poll(() => focus.evaluate((el) => el.scrollHeight - el.clientHeight))
@@ -184,10 +187,29 @@ test("opens focus mode in browser fullscreen without disturbing the timer", asyn
 
   await page.keyboard.press("f");
   await expect.poll(isFullscreen).toBe(true);
+  await expect(focus.getByRole("button", { name: /fullscreen/i })).toHaveCount(0);
   await focus.getByRole("button", { name: "Exit focus mode" }).click();
   await expect(page).toHaveURL(/\/timer\/$/);
   await expect.poll(isFullscreen).toBe(false);
   await expect(page.locator(".timer-primary")).toHaveAttribute("data-state", "running");
+
+  // The single exit keeps a paused session paused too.
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect(page.locator(".timer-primary")).toHaveAttribute("data-state", "paused");
+  const pausedAt = await page
+    .locator("[data-countdown]")
+    .first()
+    .getAttribute("data-countdown");
+  await page.getByRole("button", { name: "Focus mode", exact: true }).click();
+  await expect.poll(isFullscreen).toBe(true);
+  await focus.getByRole("button", { name: "Exit focus mode" }).click();
+  await expect(page).toHaveURL(/\/timer\/$/);
+  await expect.poll(isFullscreen).toBe(false);
+  await expect(page.locator(".timer-primary")).toHaveAttribute("data-state", "paused");
+  await expect(page.locator("[data-countdown]").first()).toHaveAttribute(
+    "data-countdown",
+    pausedAt!,
+  );
   expect(pageErrors).toEqual([]);
 });
 
@@ -231,6 +253,80 @@ test("covers the app in focus mode and keeps its dialogs on top", async ({ page 
   await expect(shell).not.toHaveAttribute("inert");
   await expect(shell).toBeVisible();
   expect(pageErrors).toEqual([]);
+});
+
+test("keeps one 3D hourglass across the Timer, Focus Mode and return visits", async ({
+  page,
+}) => {
+  // Headless browsers render WebGL in software: keep the 3D scene on demand
+  // (Reduced intensity, about one frame a second) and allow for slow frames.
+  test.setTimeout(90_000);
+  const slow = { timeout: 15_000 };
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signInWithEmulator(page);
+  await page.goto("/settings/");
+  await page
+    .getByRole("radiogroup", { name: "3D effects" })
+    .getByRole("radio", { name: "3D", exact: true })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Animation intensity" })
+    .getByRole("radio", { name: "Reduced" })
+    .click();
+  const nav = page.locator("aside");
+  await nav.getByRole("link", { name: "Focus Timer", exact: true }).click();
+  const timer = page.locator('section[aria-label="Timer"]');
+  await expect(timer.locator('[data-scene-painted="true"] canvas')).toHaveCount(1, {
+    timeout: 30_000,
+  });
+  // Tag the canvas: the same element (and WebGL context) must come back.
+  await timer.locator("canvas[data-engine]").evaluate((canvas) => {
+    canvas.dataset.e2e = "hourglass";
+  });
+  const hourglass = 'canvas[data-engine][data-e2e="hourglass"]';
+  await page.getByRole("button", { name: "Start focus" }).click();
+
+  // Focus Mode shows the ready scene at once instead of building another.
+  await page.getByRole("button", { name: "Focus mode", exact: true }).click();
+  const focus = page.locator("[data-focus-mode]");
+  await expect(focus.locator(`[data-scene-painted="true"] ${hourglass}`)).toHaveCount(
+    1,
+    slow,
+  );
+  await expect(page.locator("canvas[data-engine]")).toHaveCount(1);
+  await focus.getByRole("button", { name: "Exit focus mode" }).click();
+  await expect(timer.locator(`[data-scene-painted="true"] ${hourglass}`)).toHaveCount(
+    1,
+    slow,
+  );
+
+  // Parked off the page while another view shows: nothing is drawn.
+  await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await expect(page.locator("canvas[data-engine]")).toHaveCount(0, slow);
+  const drawn = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { __focusflowHourglass?: { frames: number } })
+          .__focusflowHourglass?.frames,
+    );
+  const parkedAt = await drawn();
+  await page.waitForTimeout(1200);
+  expect(await drawn()).toBe(parkedAt);
+
+  await nav.getByRole("link", { name: "Focus Timer", exact: true }).click();
+  await expect(timer.locator(`[data-scene-painted="true"] ${hourglass}`)).toHaveCount(
+    1,
+    slow,
+  );
+  await expect.poll(drawn, slow).toBeGreaterThan(parkedAt!);
+  await expect(page.locator(".timer-primary")).toHaveAttribute("data-state", "running");
+  expect(pageErrors).toEqual([]);
+  // Park the scene again so the software renderer is idle for teardown.
+  await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await expect(page.locator("canvas[data-engine]")).toHaveCount(0, slow);
 });
 
 test("reaches every page from the mobile menu", async ({ page }) => {
