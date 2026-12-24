@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.om306316.focusflow",
+      "sha256_cert_fingerprints": [
+        "9B:D8:69:8F:B0:02:ED:A7:20:8B:32:07:CE:78:B8:8D:18:65:3C:B4:84:E6:23:C6:A1:CB:9F:97:08:44:5D:B6"
+      ]
+    }
+  }
+]
