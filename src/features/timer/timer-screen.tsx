@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useCategories } from "@/features/categories/categories-provider";
 import { isSelectable } from "@/features/categories/tree";
 import { TimerHourglass } from "@/features/hourglass/hourglass";
+import { enterFullscreen } from "@/hooks/use-fullscreen";
 import { formatDuration } from "@/lib/format";
 import { EASE_OUT_SOFT } from "@/lib/motion";
 import { useCategoryPath } from "./category-picker";
@@ -19,6 +20,7 @@ import { PHASE_LABEL, formatPlanned } from "./format";
 import { TIMER_CATEGORY_PARAM } from "./links";
 import { OrbitalTimer } from "./orbital-timer";
 import { PhaseTabs, SessionPanel } from "./session-panel";
+import { TimerCat } from "./timer-cat";
 import { TimerControls, useGuardedTimer } from "./timer-controls";
 import { useTimer, useTimerState } from "./timer-provider";
 
@@ -226,7 +228,11 @@ export function TimerScreen() {
           <Button
             variant="ghost"
             className="h-8 rounded-full border-brand/45 bg-[var(--glass-bg)] px-3.5 text-foreground shadow-[0_8px_28px_-14px_var(--brand)] backdrop-blur-xl hover:border-brand/80 lg:h-9 lg:px-4 [&_svg]:text-brand"
-            onClick={() => router.push("/focus/", { scroll: false })}
+            onClick={() => {
+              // Same click as the navigation, so the browser grants fullscreen.
+              enterFullscreen();
+              router.push("/focus/", { scroll: false });
+            }}
           >
             <Maximize2 aria-hidden="true" />
             Focus mode
@@ -255,7 +261,11 @@ export function TimerScreen() {
               className="w-full max-w-md shrink-0"
             />
 
-            <div className="mt-3 w-full max-w-[clamp(14rem,calc(100svh_-_27.5rem),30rem)] px-5 sm:mt-6 lg:mt-3 lg:flex lg:min-h-0 lg:max-w-none lg:flex-1 lg:items-center lg:justify-center lg:px-0 lg:[container-type:size]">
+            {/* The top minute label floats just above the ring's box: the top
+                padding keeps it clear of the phase tabs. On phones the height
+                clamp absorbs that padding and the progress cat's row so Start
+                and the cat stay above the tab bar. */}
+            <div className="mt-3 w-full max-w-[clamp(14rem,calc(100svh_-_31rem),30rem)] px-5 pt-3.5 sm:mt-6 lg:mt-3 lg:flex lg:min-h-0 lg:max-w-none lg:flex-1 lg:items-center lg:justify-center lg:px-0 lg:pt-4 lg:[container-type:size]">
               <div className="w-full lg:size-[min(100cqw,100cqh,30rem)]">
                 <OrbitalTimer state={state}>
                   <TimerHourglass state={state} className="size-full" />
@@ -263,7 +273,7 @@ export function TimerScreen() {
               </div>
             </div>
 
-            <div className="aurora-scrim mt-1 flex shrink-0 flex-col items-center text-center">
+            <div className="aurora-text mt-1 flex shrink-0 flex-col items-center text-center">
               <p className="flex max-w-full items-center gap-2 text-sm font-medium text-muted-foreground">
                 <span
                   className={
@@ -296,6 +306,10 @@ export function TimerScreen() {
               state={state}
               onReset={guarded.reset}
               className="mt-3 shrink-0 sm:mt-5 lg:mt-3"
+            />
+            <TimerCat
+              state={state}
+              className="mt-2 w-full max-w-md shrink-0 sm:mt-4 lg:mt-3"
             />
             <p className="sr-only" aria-live="polite">
               {describe(state)}

@@ -212,6 +212,10 @@ uniforms (dashboard < timer < focus); theme changes crossfade the palette.
 
 ### D-021 Readability over the aurora: local scrims, not a dimmer aurora
 
+> **Superseded by D-037.** The scrims described here were removed; text on
+> the aurora now uses colour and a crisp hairline. The audit method below is
+> still used.
+
 Regular copy must reach 4.5:1 (large text 3:1) at every point of the aurora's
 motion, including the cursor halo. Dimming the whole aurora enough for that
 would flatten the waves everywhere, so dimming is local:
@@ -369,8 +373,8 @@ resets the count.
 - The floating mini timer shows on every other page while a phase is running,
   paused, or waiting after a completion. It sits above the mobile bottom bar
   and offers pause/resume and a link back.
-- Minute labels around the ring each get a small scrim (D-021), and keep AA
-  contrast over the brighter timer-page aurora.
+- Minute labels around the ring use the D-037 colours and hairline (no halo),
+  and clear the phase tabs (D-036).
 - Shortcuts: Space or K (start, pause, resume), R (reset), S (skip or end),
   1/2/3 (phases). They are ignored while typing, while a dialog is open, with
   modifier keys, and Space on a focused control activates only that control.
@@ -481,3 +485,88 @@ out of place against the aurora and the rest of the app.
 - The mini timer, today stats, phase-tab and preset minutes, the custom-minutes
   field and the orbital ring marks also use Geist with tabular figures, so no
   slashed zeros remain on the Timer page or in Focus Mode.
+
+### D-036 Focus Mode opens in fullscreen from the entry click
+
+Users wanted Focus Mode itself to be fullscreen, not a second click away.
+
+- The Timer page's **Focus mode** button calls `enterFullscreen()` before the
+  client-side navigation to `/focus/`, so the request runs inside the click's
+  user activation. It is fire-and-forget: where fullscreen is unsupported or
+  refused, Focus Mode still opens, with no error.
+- A direct load or refresh of `/focus/` has no user gesture, so it opens
+  without fullscreen and without an error; the D-034 button and **F** remain.
+- Esc, the browser's own exit, **F** and **Exit focus mode** behave as in
+  D-034. Leaving Focus Mode exits fullscreen; that exit is deferred one task
+  and skipped while a Focus Mode root is still mounted, so a development
+  StrictMode remount cannot cancel the entry.
+- The ring's top "0" label floats up to 9 px above the ring box (radius 226 in
+  a 440 viewBox, plus a 3 px float). The ring containers now reserve that
+  space (`pt-3.5`/`lg:pt-4` on the Timer page, `pt-4` in Focus Mode), so the
+  label clears the phase tabs by 12–21 px at every measured size instead of
+  touching them. On phones the Timer ring's height clamp absorbs the padding.
+
+### D-037 Text on the aurora: colour and a hairline, never a dark patch
+
+Supersedes the scrims in D-021. Users found the blurred dark pools behind
+page titles, timer labels and the ring's minute marks ominous.
+
+- `aurora-scrim` and the per-mark halos are gone. Text placed directly on the
+  aurora uses `aurora-text`, which only remaps colour tokens and adds a
+  crisp edge: no blur, no pseudo-element, no background.
+- Light mode: deeper secondary tones (`#3f4558`/`#4a5064`) and a 1px white
+  emboss. Every run meets AA on colour alone.
+- Dark mode: white or near-white fills (`#fff`, `#fafbff`) with a solid black
+  1px hairline (four zero-blur offsets). The hairline is invisible on dark
+  frames and shows as a crisp edge only where the aurora brightens. At the
+  brightest, mid-luminance peaks no single colour reaches 4.5:1; WCAG treats a
+  narrow border as part of the letter, so fill or edge carries the contrast.
+- Gradient words (landing "measured") get lighter stops in dark mode and the
+  same hairline through `filter: drop-shadow`, since background-clipped text
+  can't take a text-shadow. The landing wordmark keeps a light lavender
+  "Flow" (`aurora-brand`); logotypes are exempt from WCAG contrast.
+- Buttons, inputs and the countdown inside `aurora-text` keep their own
+  treatment. Cards, glass surfaces and the living aurora are unchanged.
+- The audit (D-021 method, 14 motion points plus cursor-halo samples, 6
+  signed-in screens and the landing, dark and light, desktop and mobile) now
+  reports both a fill-only and an edge-aware ratio. Edge-aware: 3 of 1,072
+  runs fail. Two are the "Flow" logotype and one is a pre-existing violet
+  "Manage subjects" link on a card, unrelated to the aurora. Fill-only: 24
+  dark-mode runs fall to 3.3–4.45:1 at the brightest peaks (light mode: 0).
+
+### D-038 Mobile menu
+
+- Phones get a hamburger (**Open menu**) at the left of the top bar. It opens
+  a left Sheet listing every destination from the shared `NAV_SECTIONS` plus
+  Settings, with section labels, 44 px rows and the current page marked
+  (`aria-current`).
+- It closes on navigation, Esc, the close button or the overlay, and focus
+  returns to the trigger. The bottom tab bar, its More sheet, the account and
+  theme controls and the desktop sidebar are unchanged; Focus Mode stays
+  chrome-free.
+
+### D-039 Running-cat progress track
+
+Users asked for a small cat that runs along a line in step with the timer and
+reaches the end when time is up.
+
+- `TimerCat` sits below the controls on the Timer page and in Focus Mode: an
+  original minimalist side-view SVG cat on a 2 px track, with a gradient trail
+  (brand for focus, green for breaks) and a finish post.
+- Position comes from the engine's timestamp-based `progressOf`, written to a
+  CSS variable on animation frames (no React renders), like the orbital ring.
+  The track is an inline-size container, so the cat travels from the left
+  edge to `100cqw − cat width` and stays fully visible at both ends.
+- Running: legs trot, the tail sways and the body bobs. Paused: position and
+  gait freeze mid-stride. Natural completion: the cat rests at the right end
+  in a loaf pose (legs tucked, tail curled, eye closed) until the next phase
+  starts. Skipped, ended-early and reset phases return it to the left. Reduced
+  or no motion removes the gait and pose transitions; the position still
+  tracks time.
+- The cat is decorative (`aria-hidden`); the countdown and ring already
+  announce progress. Timer logic is unchanged.
+- Layout: desktop sizes keep 0 px overflow; the ring gives up the cat's row,
+  so it is 282–480 px on the Timer page and 276–576 px in Focus Mode across
+  1280×720–1920×1080. On phones the ring clamp reserves the row, so Start and
+  the cat sit above the tab bar at 390×844 and 360×740. At 390×664 the cat is
+  just below the fold and is reached by scrolling.

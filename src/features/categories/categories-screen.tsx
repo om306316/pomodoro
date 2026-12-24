@@ -210,7 +210,7 @@ function EmptyCategories({
         }
       />
       <section aria-labelledby="category-templates" className="grid gap-3">
-        <div className="aurora-scrim flex items-center gap-2 justify-self-start">
+        <div className="aurora-text flex items-center gap-2 justify-self-start">
           <LayoutTemplate className="size-4 text-brand" aria-hidden="true" />
           <h2 id="category-templates" className="text-sm font-semibold">
             Or start from a template

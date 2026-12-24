@@ -19,6 +19,23 @@ async function signInWithEmulator(page: Page): Promise<string> {
   return uniqueId;
 }
 
+/** Gap between the phase tabs and the ring's top "0" label at its highest float. */
+function topMarkerClearance(page: Page, scope: string) {
+  return page.evaluate((scope) => {
+    const root = document.querySelector(scope)!;
+    const tabs = root
+      .querySelector('[role="radiogroup"][aria-label="Timer phase"]')!
+      .getBoundingClientRect();
+    const zero = [...root.querySelectorAll<HTMLElement>(".orbital-mark")].find(
+      (mark) => mark.textContent?.trim() === "0",
+    )!;
+    zero.style.animation = "none";
+    const top = zero.getBoundingClientRect().top - 3; // the float lifts it 3px
+    zero.style.animation = "";
+    return { gap: top - tabs.bottom, halo: getComputedStyle(zero, "::before").content };
+  }, scope);
+}
+
 test("saves today's private journal entry and restores it after reload", async ({
   page,
 }) => {
@@ -93,17 +110,36 @@ test("fits the timer and focus mode in a laptop viewport", async ({ page }) => {
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollHeight))
     .toBeLessThanOrEqual(720);
+  const timerClearance = await topMarkerClearance(page, 'section[aria-label="Timer"]');
+  expect(timerClearance.gap, "timer: 0 label clears the tabs").toBeGreaterThanOrEqual(8);
+  expect(timerClearance.halo, "timer: no dark halo behind minute labels").toBe("none");
+  await expect(page.getByTestId("timer-cat")).toBeInViewport({ ratio: 1 });
 
   await entry.click();
   const focus = page.locator("[data-focus-mode]");
   await expect(focus.locator(".timer-primary")).toBeInViewport({ ratio: 1 });
+  await expect(focus.getByTestId("timer-cat")).toBeInViewport({ ratio: 1 });
   await expect
     .poll(() => focus.evaluate((el) => el.scrollHeight - el.clientHeight))
     .toBeLessThanOrEqual(0);
+  const focusClearance = await topMarkerClearance(page, "[data-focus-mode]");
+  expect(focusClearance.gap, "focus: 0 label clears the tabs").toBeGreaterThanOrEqual(8);
+  expect(focusClearance.halo, "focus: no dark halo behind minute labels").toBe("none");
+
+  // Page titles sit on the aurora with a crisp hairline edge, not a blurred dark patch.
+  await focus.getByRole("button", { name: "Exit focus mode" }).click();
+  await page.goto("/dashboard/");
+  const heading = page.locator("main h1").first();
+  await expect(heading).toBeVisible();
+  expect(
+    await heading.evaluate(
+      (el) => getComputedStyle(el.parentElement!, "::before").content,
+    ),
+  ).toBe("none");
   expect(pageErrors).toEqual([]);
 });
 
-test("toggles browser fullscreen in focus mode without disturbing the timer", async ({
+test("opens focus mode in browser fullscreen without disturbing the timer", async ({
   page,
 }) => {
   const pageErrors: string[] = [];
@@ -111,15 +147,26 @@ test("toggles browser fullscreen in focus mode without disturbing the timer", as
 
   await page.setViewportSize({ width: 1280, height: 720 });
   await signInWithEmulator(page);
-  await page.goto("/focus/");
-  const focus = page.locator("[data-focus-mode]");
-  const primary = focus.locator(".timer-primary");
-  await focus.getByRole("button", { name: "Start focus" }).click();
-  await expect(primary).toHaveAttribute("data-state", "running");
   const isFullscreen = () => page.evaluate(() => document.fullscreenElement !== null);
 
-  await focus.getByRole("button", { name: "Fullscreen", exact: true }).click();
+  // Opened directly (no click to carry the gesture): no fullscreen, no error.
+  await page.goto("/focus/");
+  const focus = page.locator("[data-focus-mode]");
+  await expect(
+    focus.getByRole("button", { name: "Fullscreen", exact: true }),
+  ).toBeVisible();
+  expect(await isFullscreen()).toBe(false);
+  await expect(page.getByText("Fullscreen isn’t available right now")).toHaveCount(0);
+  await focus.getByRole("button", { name: "Exit focus mode" }).click();
+
+  // The Timer's Focus mode click opens Focus Mode already in fullscreen.
+  await expect(page).toHaveURL(/\/timer\/$/);
+  await page.getByRole("button", { name: "Start focus" }).click();
+  await page.getByRole("button", { name: "Focus mode", exact: true }).click();
+  await expect(page).toHaveURL(/\/focus\/$/);
   await expect.poll(isFullscreen).toBe(true);
+  const primary = focus.locator(".timer-primary");
+  await expect(primary).toHaveAttribute("data-state", "running");
   await expect(focus.getByRole("button", { name: "Exit fullscreen" })).toBeVisible();
   await expect(primary).toBeInViewport({ ratio: 1 });
   await expect
@@ -144,6 +191,53 @@ test("toggles browser fullscreen in focus mode without disturbing the timer", as
   expect(pageErrors).toEqual([]);
 });
 
+test("reaches every page from the mobile menu", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  await signInWithEmulator(page);
+  await page.goto("/dashboard/");
+  const open = page.getByRole("button", { name: "Open menu" });
+  await open.click();
+  const menu = page.getByRole("dialog", { name: "FocusFlow menu" });
+  await expect(menu).toBeVisible();
+  for (const name of [
+    "Dashboard",
+    "Focus Timer",
+    "Categories",
+    "Heatmap",
+    "Analytics",
+    "Weekly Report",
+    "Session History",
+    "Daily Journal",
+    "Settings",
+  ]) {
+    await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
+  }
+  await expect(menu.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+
+  await menu.getByRole("link", { name: "Weekly Report" }).click();
+  await expect(page).toHaveURL(/\/reports\/$/);
+  await expect(menu).toBeHidden();
+
+  await open.click();
+  await expect(menu.getByRole("link", { name: "Weekly Report" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(open).toBeFocused();
+  expect(pageErrors).toEqual([]);
+});
+
 test("starts, pauses and resumes the timer without mobile overflow", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -165,5 +259,71 @@ test("starts, pauses and resumes the timer without mobile overflow", async ({ pa
 
   const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(documentWidth).toBeLessThanOrEqual(390);
+  expect(pageErrors).toEqual([]);
+});
+
+test("runs the progress cat with the timer and rests it at the finish", async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signInWithEmulator(page);
+  await page.goto("/timer/");
+  const timer = page.locator('section[aria-label="Timer"]');
+  const cat = page.getByTestId("timer-cat");
+  const progress = () =>
+    cat.evaluate((el) => Number((el as HTMLElement).style.getPropertyValue("--cat-p")));
+  const edges = () =>
+    cat.evaluate((el) => {
+      const track = el.getBoundingClientRect();
+      const runner = el.querySelector(".timer-cat-runner")!.getBoundingClientRect();
+      return { left: runner.left - track.left, right: track.right - runner.right };
+    });
+
+  await expect(cat).toHaveAttribute("data-pose", "idle");
+  expect(await progress()).toBe(0);
+  expect((await edges()).left).toBeCloseTo(0, 0);
+
+  await page.getByRole("radio", { name: "Custom" }).click();
+  const minutes = page.getByLabel("Custom focus minutes");
+  await minutes.fill("1");
+  await minutes.press("Enter");
+  await timer.getByRole("button", { name: "Start focus" }).click();
+  await expect(cat).toHaveAttribute("data-pose", "run");
+  await expect.poll(progress).toBeGreaterThan(0.02);
+
+  await timer.getByRole("button", { name: "Pause" }).click();
+  await expect(cat).toHaveAttribute("data-pose", "pause");
+  const paused = await progress();
+  await page.waitForTimeout(1200);
+  expect(await progress(), "paused cat holds its place").toBe(paused);
+  await timer.getByRole("button", { name: "Resume" }).click();
+  await expect.poll(progress).toBeGreaterThan(paused);
+
+  // Move the persisted start back so the phase ends in a few seconds; the
+  // reload also exercises recovery from the stored timestamps.
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) =>
+      k.startsWith("focusflow.timer.v1."),
+    )!;
+    const state = JSON.parse(localStorage.getItem(key)!);
+    state.segmentStartedAt -= 55_000;
+    state.startedAt -= 55_000;
+    localStorage.setItem(key, JSON.stringify(state));
+  });
+  await page.reload();
+  await expect.poll(progress).toBeGreaterThan(0.9);
+  await expect(cat).toHaveAttribute("data-pose", "rest", { timeout: 15_000 });
+  expect(await progress()).toBe(1);
+  expect((await edges()).right, "finished cat reaches the end").toBeCloseTo(0, 0);
+  await expect(cat).toBeInViewport({ ratio: 1 });
+
+  // A skipped phase is not shown as finished: the next phase starts at the left.
+  await timer.locator(".timer-primary").click();
+  await timer.getByRole("button", { name: "Skip break" }).click();
+  await expect(cat).toHaveAttribute("data-pose", "idle");
+  expect(await progress()).toBe(0);
   expect(pageErrors).toEqual([]);
 });

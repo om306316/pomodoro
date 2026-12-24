@@ -63,8 +63,8 @@ Two briefs are merged into one plan:
 - [x] Pauses when the tab is hidden; one still frame for reduced motion or software WebGL; CSS gradient fallback for setting off, animations off, no WebGL, init failure or a lost context (recovers on restore)
 - [x] Persisted "Animated background" setting with a status line in Settings → Appearance
 - [x] Verified in Edge with hardware WebGL: every route, sidebar readability, click-through, dark/light, reduced motion, hidden tab, context loss/restore, mobile, 12-minute sustained run (see the Phase A notes below)
-- [x] Readability pass: `aurora-scrim` behind text that sits directly on the aurora (page headers, landing hero and brand), denser glass and bars, opaque emulator banner, softer crown peak and light-mode coverage, `--subtle-foreground` and light `--warning` raised to AA
-- [x] Re-check the timer scene on the finished Timer screen (Phase 4): readability with the real timer UI and the contrast audit (0 failures; minute labels get local scrims); dashboard ↔ timer navigation in the recording
+- [x] Readability pass: `aurora-scrim` behind text that sits directly on the aurora (page headers, landing hero and brand), denser glass and bars, opaque emulator banner, softer crown peak and light-mode coverage, `--subtle-foreground` and light `--warning` raised to AA (scrims later replaced by colour and a hairline, D-037)
+- [x] Re-check the timer scene on the finished Timer screen (Phase 4): readability with the real timer UI and the contrast audit (0 failures; minute labels get local scrims, later replaced per D-037); dashboard ↔ timer navigation in the recording
 - [x] Re-check the focus scene on the finished Focus Mode screen (Phase 8), including the contrast audit
 
 **Phase A verification notes.** Rendering backend: hardware WebGL, ANGLE
@@ -377,3 +377,25 @@ before). With reduced motion, changing digits had `transform: none`
 (crossfade only) and the colon breath stopped. The 0 px overflow from D-033
 still holds at all five desktop sizes. Prettier, ESLint, TypeScript, 107 unit
 tests and 5/5 Playwright tests pass. Timer logic is unchanged.
+
+## Post-launch — fullscreen entry, no dark patches, mobile menu, running cat
+
+- [x] Clicking **Focus mode** enters browser fullscreen in the same gesture; direct loads stay windowed without an error (D-036)
+- [x] Ring's top "0" label clears the phase tabs by 12–21 px on the Timer page and in Focus Mode (D-036)
+- [x] Removed every blurred dark scrim and minute-mark halo; text on the aurora uses theme-aware colours with a crisp hairline instead (D-037, supersedes D-021 scrims)
+- [x] Hamburger menu on phones with every destination including Settings (D-038)
+- [x] Running-cat progress track on the Timer page and in Focus Mode, driven by the engine's timestamps (D-039)
+- [x] E2E: fullscreen entry, marker clearance and no halos, mobile menu, cat start/pause/resume/refresh/finish/skip
+
+**Verification notes.** Tab-to-"0" clearance went from −2.9 to −0.6 px at most
+sizes (33.8 px only at 1920×1080) to 12–20.8 px at 1280×720, 1366×768,
+1440×900, 1536×864, 1920×1080, 390×844 and 390×664, with 0 px overflow at
+every desktop size in both views. In headless Edge with the hardware 3D
+hourglass, a real 1-minute session moved the cat within 0.0002 of engine
+progress, froze it on pause, resumed from the same point, restored it after a
+reload, showed the same position in fullscreen Focus Mode, and on natural
+completion rested it exactly at the right end (runner right 876 = track right
+876). Skipped focus and skipped breaks returned it to the left. Reduced motion
+removed the gait. The contrast audit's results are in D-037. Prettier, ESLint,
+TypeScript, 107 unit tests and 7/7 Playwright tests pass. Timer logic is
+unchanged.

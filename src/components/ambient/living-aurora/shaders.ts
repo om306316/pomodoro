@@ -144,7 +144,7 @@ void main() {
   dark *= 0.82 + 0.18 * (1.0 - smoothstep(0.2, 1.25, length((uv - vec2(0.5, 0.62)) * vec2(1.2, 1.0))));
   // Hue-preserving soft clip: bright crowns roll off instead of clipping blue
   // (which drifts toward grey/olive behind glass) and stay below a level that
-  // the readability scrims can bring under text contrast limits.
+  // white text with its hairline edge (D-037) keeps within contrast limits.
   float peak = max(dark.r, max(dark.g, dark.b));
   if (peak > 0.56) dark *= (0.56 + 0.26 * (1.0 - exp((0.56 - peak) / 0.26))) / peak;
   vec3 tint = glow / max(cover, 1e-4);

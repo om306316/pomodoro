@@ -150,8 +150,13 @@
 
   --glass-bg: color-mix(in oklch, #ffffff 86%, transparent);
   --glass-highlight: rgb(255 255 255 / 0.9);
-  /* Dims the living aurora behind text that sits directly on it (see aurora-scrim). */
-  --aurora-scrim: rgb(247 247 251 / 0.8);
+  /* Text directly on the living aurora (see aurora-text): deeper secondary tones
+     and a crisp 1px light edge, no blurred halo. */
+  --aurora-fg: var(--foreground);
+  --aurora-muted: #3f4558;
+  --aurora-subtle: #4a5064;
+  --aurora-brand: var(--brand);
+  --aurora-edge: 0 1px 0 rgb(255 255 255 / 0.6);
   --shadow-color: 228 30% 30%;
   --glow-strength: 0.18;
 }
@@ -217,7 +222,20 @@
 
   --glass-bg: color-mix(in oklch, #171b26 84%, transparent);
   --glass-highlight: rgb(255 255 255 / 0.05);
-  --aurora-scrim: rgb(9 11 17 / 0.86);
+  /* Dark aurora text: white-leaning fills with a solid black hairline (four
+     1px offsets, no blur). The hairline is invisible on dark frames and gives
+     a crisp edge where the aurora brightens; WCAG counts a narrow border as
+     part of the letter, so fill or edge keeps 4.5:1 at the brightest peaks. */
+  --aurora-fg: #ffffff;
+  --aurora-muted: #fafbff;
+  --aurora-subtle: #fafbff;
+  --aurora-brand: #ddd4ff;
+  --aurora-gradient: linear-gradient(100deg, #cfc2ff 10%, #a8d4ff 90%);
+  --aurora-edge: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000;
+  /* The same hairline for background-clipped gradient words, which can't
+     carry a text-shadow. */
+  --aurora-outline: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000)
+    drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000);
   --shadow-color: 230 40% 2%;
   --glow-strength: 0.35;
 }
@@ -362,24 +380,34 @@
 }
 
 /*
- * Readability scrim for text placed directly on the living aurora: a soft,
- * feathered pool of background colour behind the element. One blurred fill
- * (no seam between fill and feather); it extends 16px past the text, which
- * stays inside the page padding, so it never affects layout or scrolling.
+ * Text placed directly on the living aurora: brighter secondary tones in dark
+ * mode, deeper ones in light mode, and at most a crisp 1px edge, never a
+ * blurred patch or halo. Controls and gradient-clipped text inside keep their
+ * own treatment.
  */
-@utility aurora-scrim {
-  position: relative;
-  isolation: isolate;
-  &::before {
-    content: "";
-    position: absolute;
-    inset: -16px;
-    z-index: -1;
-    pointer-events: none;
-    border-radius: 2rem;
-    background: var(--aurora-scrim);
-    filter: blur(10px);
+@utility aurora-text {
+  --foreground: var(--aurora-fg);
+  --muted-foreground: var(--aurora-muted);
+  --subtle-foreground: var(--aurora-subtle);
+  color: var(--aurora-fg);
+  text-shadow: var(--aurora-edge);
+  & :where(button, input, select, textarea, .text-gradient, .countdown) {
+    text-shadow: none;
   }
+  /* Gradient words get lighter stops and the hairline outline in dark mode
+     (background-clipped text can't carry a text-shadow). */
+  & .text-gradient {
+    background-image: var(
+      --aurora-gradient,
+      linear-gradient(100deg, var(--brand) 10%, var(--brand-2) 90%)
+    );
+    filter: var(--aurora-outline, none);
+  }
+}
+
+/* Wordmark directly on the aurora: a lighter lavender brand tone in dark mode. */
+@utility aurora-brand {
+  --brand: var(--aurora-brand);
 }
 
 @utility tabular {
@@ -485,10 +513,10 @@ html[data-motion="off"] .cat-border::after {
   --orbit-a: var(--brand);
   --orbit-b: var(--brand-2);
   --orbit-line: color-mix(in oklch, var(--foreground) 14%, transparent);
-  --orbit-mark: rgb(66 71 88);
+  --orbit-mark: var(--aurora-muted);
 }
 .dark .orbital {
-  --orbit-mark: rgb(176 182 198);
+  --orbit-mark: #ffffff;
 }
 .orbital[data-tone="break"] {
   --orbit-a: color-mix(in oklch, var(--chart-3) 80%, var(--brand-2));
@@ -566,23 +594,13 @@ html[data-motion="off"] .cat-border::after {
   position: absolute;
   translate: -50% -50%;
   font:
-    500 10.5px/1 var(--font-sans),
+    600 10.5px/1 var(--font-sans),
     ui-sans-serif,
     sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--orbit-mark);
-  isolation: isolate;
+  text-shadow: var(--aurora-edge);
   animation: ff-float-y 6s ease-in-out infinite;
-  /* A small soft scrim keeps the label readable over the brightest aurora. */
-  &::before {
-    content: "";
-    position: absolute;
-    inset: -8px -10px;
-    z-index: -1;
-    border-radius: 999px;
-    background: var(--aurora-scrim);
-    filter: blur(3px);
-  }
 }
 .orbital-pulse {
   border: 2px solid var(--orbit-a);
@@ -727,6 +745,166 @@ html[data-motion="off"] .cat-border::after {
   50% {
     opacity: 0.4;
   }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Running cat progress track (timer-cat.tsx)                                 */
+/* -------------------------------------------------------------------------- */
+
+/* --cat-p (0–1) is written from the timer engine on animation frames. The
+   track is an inline-size container so the cat stays fully inside it at both
+   ends: its left edge travels from 0 to (track width - cat width). */
+.timer-cat {
+  --cat-w: 2.75rem;
+  --cat-x: calc(var(--cat-p, 0) * (100cqw - var(--cat-w)));
+  --cat-ink: color-mix(in oklch, var(--foreground) 86%, var(--brand));
+  --cat-fill: linear-gradient(90deg, var(--brand), var(--brand-2));
+  position: relative;
+  container-type: inline-size;
+  height: calc(var(--cat-w) * 38 / 64 + 0.25rem);
+  color: var(--cat-ink);
+}
+.timer-cat[data-tone="break"] {
+  --cat-fill: linear-gradient(
+    90deg,
+    var(--success),
+    color-mix(in oklch, var(--success) 60%, var(--brand-2))
+  );
+}
+.timer-cat-track {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--foreground) 16%, transparent);
+}
+/* The trail reaches the cat's middle; translate keeps it off the layout path. */
+.timer-cat-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--cat-fill);
+  transform: translateX(calc(-100cqw + var(--cat-x) + var(--cat-w) * 0.5));
+}
+.timer-cat-finish {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 2px;
+  height: 0.625rem;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--foreground) 32%, transparent);
+  transition: background-color 0.4s var(--ease-out-soft);
+}
+.timer-cat[data-pose="rest"] .timer-cat-finish {
+  background: var(--brand);
+}
+.timer-cat[data-pose="rest"][data-tone="break"] .timer-cat-finish {
+  background: var(--success);
+}
+.timer-cat-runner {
+  position: absolute;
+  left: 0;
+  bottom: 1px;
+  width: var(--cat-w);
+  transform: translateX(var(--cat-x));
+  will-change: transform;
+}
+.timer-cat-leg {
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.timer-cat-far {
+  opacity: 0.5;
+}
+.timer-cat-eye {
+  fill: var(--background);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.timer-cat-tail {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+}
+.timer-cat-body,
+.timer-cat-legs,
+.timer-cat-tail,
+.timer-cat-eye {
+  transition:
+    transform 0.45s var(--ease-out-soft),
+    opacity 0.3s var(--ease-out-soft);
+}
+/* Gait: trotting legs, a swaying tail and a light bob. It freezes mid-stride
+   while paused and is absent when motion is reduced or off. */
+.timer-cat[data-gait="on"]:is([data-pose="run"], [data-pose="pause"]) .timer-cat-leg {
+  animation: ff-cat-leg 0.34s ease-in-out infinite alternate;
+}
+.timer-cat[data-gait="on"]:is([data-pose="run"], [data-pose="pause"])
+  .timer-cat-leg.is-b {
+  animation-delay: -0.34s;
+}
+.timer-cat[data-gait="on"]:is([data-pose="run"], [data-pose="pause"]) .timer-cat-tail {
+  animation: ff-cat-tail 0.68s ease-in-out infinite alternate;
+}
+.timer-cat[data-gait="on"]:is([data-pose="run"], [data-pose="pause"]) .timer-cat-body {
+  animation: ff-cat-bob 0.17s ease-in-out infinite alternate;
+}
+.timer-cat[data-gait="on"][data-pose="pause"]
+  :is(.timer-cat-leg, .timer-cat-leg.is-b, .timer-cat-tail, .timer-cat-body) {
+  animation-play-state: paused;
+}
+/* Resting at the finish: legs tucked under a loaf, tail curled, eye closed. */
+.timer-cat[data-pose="rest"] .timer-cat-body {
+  transform: translateY(10.5px);
+}
+.timer-cat[data-pose="rest"] .timer-cat-legs {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.timer-cat[data-pose="rest"] .timer-cat-tail {
+  transform: rotate(-80deg);
+}
+.timer-cat[data-pose="rest"] .timer-cat-eye {
+  transform: scaleY(0.22);
+}
+@keyframes ff-cat-leg {
+  from {
+    transform: rotate(30deg);
+  }
+  to {
+    transform: rotate(-30deg);
+  }
+}
+@keyframes ff-cat-tail {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+@keyframes ff-cat-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1.2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion])
+    .timer-cat
+    :is(.timer-cat-leg, .timer-cat-tail, .timer-cat-body) {
+    animation: none !important;
+  }
+}
+html:is([data-motion="reduced"], [data-motion="off"]) .timer-cat * {
+  transition: none !important;
 }
 
 /* -------------------------------------------------------------------------- */

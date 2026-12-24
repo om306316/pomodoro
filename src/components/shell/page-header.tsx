@@ -21,7 +21,7 @@ export function PageHeader({
         className,
       )}
     >
-      <div className="aurora-scrim min-w-0">
+      <div className="aurora-text min-w-0">
         {eyebrow && (
           <p className="mb-2 text-[11px] font-medium tracking-[0.18em] text-subtle-foreground uppercase">
             {eyebrow}
@@ -37,7 +37,9 @@ export function PageHeader({
         )}
       </div>
       {actions && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+        <div className="aurora-text flex shrink-0 flex-wrap items-center gap-2">
+          {actions}
+        </div>
       )}
     </header>
   );

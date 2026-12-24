@@ -16,6 +16,7 @@ import { Countdown } from "./countdown";
 import { PHASE_LABEL } from "./format";
 import { OrbitalTimer } from "./orbital-timer";
 import { PhaseTabs } from "./session-panel";
+import { TimerCat } from "./timer-cat";
 import { TimerControls, useGuardedTimer } from "./timer-controls";
 import { useTimerState } from "./timer-provider";
 
@@ -80,7 +81,17 @@ export function FocusModeScreen() {
   }, [exit, canFullscreen, toggleFullscreen]);
 
   // Leaving focus mode (button, Esc or navigation) also leaves fullscreen.
-  useEffect(() => () => void exitFullscreen().catch(() => {}), []);
+  // Deferred and checked so a development StrictMode remount doesn't undo the
+  // fullscreen the entry click requested.
+  useEffect(
+    () => () => {
+      window.setTimeout(() => {
+        if (!document.querySelector("[data-focus-mode]"))
+          void exitFullscreen().catch(() => {});
+      }, 0);
+    },
+    [],
+  );
 
   if (!ready) return null;
 
@@ -154,7 +165,8 @@ export function FocusModeScreen() {
           className="w-full max-w-md shrink-0"
         />
 
-        <div className="mt-3 flex min-h-0 w-full flex-1 items-center justify-center [container-type:size]">
+        {/* Top padding keeps the ring's top minute label clear of the tabs. */}
+        <div className="mt-3 flex min-h-0 w-full flex-1 items-center justify-center pt-4 [container-type:size]">
           <div className="size-[min(100cqw,100cqh,36rem)]">
             <OrbitalTimer state={state}>
               <TimerHourglass state={state} className="size-full" />
@@ -166,7 +178,7 @@ export function FocusModeScreen() {
           state={state}
           className="mt-2 shrink-0 text-[clamp(3.25rem,min(11svh,22vw),8rem)]"
         />
-        <p className="aurora-scrim mt-2 min-h-5 shrink-0 text-sm text-muted-foreground">
+        <p className="aurora-text mt-2 min-h-5 shrink-0 text-sm text-muted-foreground">
           {state.status === "running"
             ? "Stay with this moment."
             : state.status === "paused"
@@ -174,6 +186,7 @@ export function FocusModeScreen() {
               : "A little focus goes a long way."}
         </p>
         <TimerControls state={state} onReset={guarded.reset} className="mt-3 shrink-0" />
+        <TimerCat state={state} className="mt-4 w-full max-w-xl shrink-0" />
         <p className="mt-3 shrink-0 text-xs text-muted-foreground">
           Your timer and category stay unchanged when you leave focus mode.
         </p>

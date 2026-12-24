@@ -154,7 +154,7 @@ export function AnalyticsScreen() {
               className="gap-4"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div>
+                <div className="aurora-text">
                   <h2 className="text-lg font-semibold tracking-tight">Focus trends</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {periodLabel} · {rangeLabel}
