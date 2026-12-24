@@ -358,3 +358,22 @@ does not scroll; the setup panel scrolls 16 px internally only in the emulator
 build. On a 390 px phone, Start stays above the tab bar at 390×844 and
 390×664. Prettier, ESLint, TypeScript, 107 unit tests and 4/4 Playwright tests
 pass. Timer logic is unchanged.
+
+## Post-launch — Focus Mode fullscreen and smoother countdown digits
+
+- [x] Fullscreen toggle (like F11) in the Focus Mode header with an **F** shortcut; Esc leaves only fullscreen; leaving Focus Mode leaves fullscreen; hidden where unsupported (D-034)
+- [x] E2E test: enter via button, exit via the browser, re-enter via **F**, exit Focus Mode, while a running timer stays running and the overlay never scrolls
+- [x] Countdown restyled: Geist Light with tabular figures, plain zeros, rounded colon dots, themed fill and soft glow, motion-aware per-digit glide (D-035)
+- [x] Mini timer and other Timer/Focus Mode numerals use the same sans with tabular figures
+
+**Verification notes.** In headless Chromium with a real Fullscreen API
+request, `document.fullscreenElement` was set and Focus Mode had 0 px of
+vertical overflow at 1920×1080 and 1366×768. After the browser exited
+fullscreen, Focus Mode stayed open at `/focus/`. With `fullscreenEnabled`
+false the button is not rendered. Before/after countdown screenshots cover
+Timer and Focus Mode in dark and light themes on desktop and a 390 px phone.
+Digit contrast measured 14.3–15.1:1 (16.2–16.9:1 for the heavier mono
+before). With reduced motion, changing digits had `transform: none`
+(crossfade only) and the colon breath stopped. The 0 px overflow from D-033
+still holds at all five desktop sizes. Prettier, ESLint, TypeScript, 107 unit
+tests and 5/5 Playwright tests pass. Timer logic is unchanged.

@@ -6,11 +6,11 @@ focus heatmap, honest analytics, goals, a weekly report, a daily journal and an
 ambient focus mode — built with Next.js, Tailwind CSS, shadcn/ui, Motion,
 Recharts, React Three Fiber and Firebase.
 
-> **Status:** Phases 1–10 and the visual verification phase are implemented.
-> Local emulator-backed E2E tests and the Firestore rules suite (29/29, JDK 25)
-> pass. GitHub Actions has not run for this revision, and production
-> deployment awaits Firebase project setup. See
-> [docs/TASKS.md](docs/TASKS.md) for verification details.
+> **Status:** Phases 1–10 and the visual verification phase are implemented,
+> and the app is live on Firebase Hosting (project `pomodoro-23910`, Google
+> sign-in, Firestore in `asia-south1`). Local emulator-backed E2E tests and the
+> Firestore rules suite (29/29, JDK 25) pass. GitHub Actions has not run for
+> this revision. See [docs/TASKS.md](docs/TASKS.md) for verification details.
 
 ## Documentation
 

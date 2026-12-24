@@ -566,9 +566,9 @@ html[data-motion="off"] .cat-border::after {
   position: absolute;
   translate: -50% -50%;
   font:
-    500 10.5px/1 var(--font-geist-mono),
-    ui-monospace,
-    monospace;
+    500 10.5px/1 var(--font-sans),
+    ui-sans-serif,
+    sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--orbit-mark);
   isolation: isolate;
@@ -665,6 +665,67 @@ html[data-motion="off"] .cat-border::after {
   }
   50% {
     transform: translateY(-3px);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Countdown: the app's sans in a light weight with tabular figures, a soft   */
+/* theme-tinted fill, rounded colon dots and a faint glow, so the digits sit  */
+/* in the aurora rather than on top of it. Fill stays ≥ 7:1 in both themes.   */
+/* -------------------------------------------------------------------------- */
+
+.countdown {
+  font-family: var(--font-sans);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  --countdown-top: var(--foreground);
+  --countdown-bottom: color-mix(in oklch, var(--foreground) 70%, var(--brand));
+  --countdown-glow: color-mix(in oklch, var(--brand) 32%, transparent);
+}
+:root:not(.dark) .countdown {
+  --countdown-bottom: color-mix(in oklch, var(--foreground) 72%, var(--brand));
+  --countdown-glow: color-mix(in oklch, var(--brand) 14%, transparent);
+}
+.countdown-glyphs {
+  filter: drop-shadow(0 0 0.2em var(--countdown-glow));
+}
+.countdown-digit {
+  background-image: linear-gradient(
+    180deg,
+    var(--countdown-top) 20%,
+    var(--countdown-bottom) 95%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.countdown-colon {
+  display: inline-flex;
+  width: 0.4em;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.17em;
+}
+.countdown-colon > span {
+  width: 0.08em;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: linear-gradient(160deg, var(--brand), var(--brand-2));
+  opacity: 0.85;
+}
+/* A slow breath while running; [data-decorative-motion] stops it when motion is reduced. */
+.countdown[data-status="running"] .countdown-colon > span {
+  animation: ff-colon-breathe 2.4s ease-in-out infinite;
+}
+@keyframes ff-colon-breathe {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.4;
   }
 }
 

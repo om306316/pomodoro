@@ -1,12 +1,14 @@
 "use client";
 
-import { Minimize2 } from "lucide-react";
+import { Expand, Minimize2, Shrink } from "lucide-react";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { TimerHourglass } from "@/features/hourglass/hourglass";
+import { exitFullscreen, useFullscreen } from "@/hooks/use-fullscreen";
 import { formatDuration } from "@/lib/format";
 import { EASE_OUT_SOFT } from "@/lib/motion";
 import { useCategoryPath } from "./category-picker";
@@ -31,23 +33,54 @@ export function FocusModeScreen() {
   );
 
   const exit = useCallback(() => router.replace("/timer/", { scroll: false }), [router]);
+  const fullscreen = useFullscreen();
+  const { supported: canFullscreen, toggle } = fullscreen;
+  const toggleFullscreen = useCallback(() => {
+    toggle().catch(() => toast.error("Fullscreen isn’t available right now"));
+  }, [toggle]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key === "Escape" &&
-        !document.querySelector("[role='dialog'], [role='alertdialog']")
-      )
-        exit();
+    // Esc while fullscreen only leaves fullscreen: the browser handles that
+    // key itself, and some browsers also pass it to the page just after.
+    let leftFullscreenAt = -Infinity;
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) leftFullscreenAt = performance.now();
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (document.querySelector("[role='dialog'], [role='alertdialog']")) return;
+      if (event.key === "Escape") {
+        if (document.fullscreenElement || performance.now() - leftFullscreenAt < 600)
+          return;
+        exit();
+      } else if (
+        event.key.toLowerCase() === "f" &&
+        canFullscreen &&
+        !event.repeat &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !(
+          event.target instanceof HTMLElement &&
+          event.target.closest("input, textarea, select, [contenteditable='true']")
+        )
+      ) {
+        event.preventDefault();
+        toggleFullscreen();
+      }
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
     window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [exit]);
+  }, [exit, canFullscreen, toggleFullscreen]);
+
+  // Leaving focus mode (button, Esc or navigation) also leaves fullscreen.
+  useEffect(() => () => void exitFullscreen().catch(() => {}), []);
 
   if (!ready) return null;
 
@@ -79,7 +112,27 @@ export function FocusModeScreen() {
           FocusFlow <span className="mx-1 text-brand">/</span> Focus mode
         </p>
         <p className={`${pill} hidden sm:inline-block sm:max-w-[40vw]`}>{status}</p>
-        <div className="flex justify-end">
+        <div className="flex items-center justify-end gap-2">
+          {canFullscreen && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="border border-brand/45 bg-background/95 shadow-sm backdrop-blur-md hover:bg-background/95 [&_svg]:text-brand"
+              onClick={toggleFullscreen}
+              aria-keyshortcuts="F"
+              title={fullscreen.active ? "Exit fullscreen (F)" : "Fullscreen (F)"}
+              data-fullscreen={fullscreen.active}
+            >
+              {fullscreen.active ? (
+                <Shrink aria-hidden="true" />
+              ) : (
+                <Expand aria-hidden="true" />
+              )}
+              <span className="max-lg:sr-only">
+                {fullscreen.active ? "Exit fullscreen" : "Fullscreen"}
+              </span>
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
@@ -111,7 +164,7 @@ export function FocusModeScreen() {
 
         <Countdown
           state={state}
-          className="mt-2 shrink-0 text-[clamp(3.25rem,min(11svh,22vw),8rem)] font-medium tracking-tight"
+          className="mt-2 shrink-0 text-[clamp(3.25rem,min(11svh,22vw),8rem)]"
         />
         <p className="aurora-scrim mt-2 min-h-5 shrink-0 text-sm text-muted-foreground">
           {state.status === "running"

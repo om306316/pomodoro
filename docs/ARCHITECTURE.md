@@ -234,8 +234,10 @@ path), never by querying sessions.
   an electric-blue secondary used together in the brand mark, timer rings,
   key highlights and the Living Aurora background. The hourglass sand is
   glowing violet (D-018).
-  Typography pairs Geist (UI), Geist Mono (numbers, tabular figures) and
-  Instrument Serif (display accents such as greetings and empty states).
+  Typography pairs Geist (UI, and numbers with tabular figures), Geist Mono
+  (small technical labels) and Instrument Serif (display accents such as
+  greetings and empty states). The timer countdown uses Geist Light with a
+  theme-tinted fill and rounded colon dots (D-035).
 - **Surfaces:** layered backgrounds (`--surface-0/1/2`), subtle glass cards
   (translucent fill + backdrop blur + hairline borders with a top highlight),
   soft shadows. Gradients appear sparingly.

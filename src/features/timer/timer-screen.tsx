@@ -287,7 +287,7 @@ export function TimerScreen() {
               </p>
               <Countdown
                 state={state}
-                className="mt-1 text-[clamp(3.5rem,12vw,6rem)] font-medium tracking-tight sm:mt-2 lg:mt-1 lg:text-[clamp(3.25rem,9.5svh,6rem)]"
+                className="mt-1 text-[clamp(3.5rem,12vw,6rem)] sm:mt-2 lg:mt-1 lg:text-[clamp(3.25rem,9.5svh,6rem)]"
               />
               <StatusLine state={state} />
             </div>

@@ -127,7 +127,8 @@ Geist (UI) + Geist Mono (numbers) + Instrument Serif (display accents) give
 FocusFlow an editorial, calm feel distinct from stock dashboard templates.
 The hourglass brand mark ties the identity to the passage of time;
 violet/electric-blue gradients are reserved for the brand mark, timer and
-active states.
+active states. (Timer numerals later moved from Geist Mono to Geist with
+tabular figures; see D-035.)
 
 ### D-017 Pomodoro counts and intermediate-node credit in summaries
 
@@ -439,3 +440,44 @@ were cut off) and that the Focus Mode entry was hard to find.
 - The **Focus mode** entry is a prominent pill at the top right of the Timer
   page (above the setup panel on desktop, top row on phones). Phones keep a
   scrolling page; Start stays above the tab bar at 390×664.
+
+### D-034 Browser fullscreen in Focus Mode
+
+Users asked for an F11-style fullscreen inside Focus Mode.
+
+- A **Fullscreen / Exit fullscreen** button sits in the Focus Mode header next
+  to **Exit focus mode** (icon only below `lg`, with its accessible name and a
+  `Fullscreen (F)` tooltip). **F** toggles it; Focus Mode has no other letter
+  shortcuts, and the Timer page shortcuts do not apply there.
+- It uses the Fullscreen API on `document.documentElement` from the click, so
+  the whole page (aurora included) fills the screen. State comes from
+  `fullscreenchange` (`useFullscreen`), so Esc or the browser's own exit
+  updates the button.
+- Esc while fullscreen only leaves fullscreen. The browser consumes that key;
+  a 600 ms guard covers browsers that also deliver it to the page. Esc outside
+  fullscreen still exits Focus Mode.
+- Leaving Focus Mode by any route also leaves fullscreen.
+- The button is hidden where `document.fullscreenEnabled` is false (iPhone
+  Safari, frames without permission). A rejected request shows a toast.
+- Timer state and logic are untouched; the no-scroll layout from D-033 holds in
+  fullscreen.
+
+### D-035 Countdown typography
+
+Users said the blocky monospace digits (slashed zeros, square colon) looked
+out of place against the aurora and the rest of the app.
+
+- The countdown now uses Geist (the app's sans) at weight 300 with tabular
+  figures (`tnum`), so plain zeros and no width jitter. Each digit keeps its
+  fixed `1ch` slot, so layout and the D-033 fit are unchanged.
+- The colon is two round brand-gradient dots that breathe slowly while the
+  timer runs (`[data-decorative-motion]`, so the breath stops with reduced or
+  no motion).
+- Digits use a vertical fill from the foreground colour to a brand-tinted
+  foreground with a faint brand drop-shadow glow, softer in light mode.
+  Measured digit/background contrast is 14.3–15.1:1 in both themes.
+- Changing digits glide in (slight drop and blur clearing) with full motion,
+  crossfade with reduced motion and switch instantly with motion off.
+- The mini timer, today stats, phase-tab and preset minutes, the custom-minutes
+  field and the orbital ring marks also use Geist with tabular figures, so no
+  slashed zeros remain on the Timer page or in Focus Mode.

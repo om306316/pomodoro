@@ -85,7 +85,7 @@ function MiniTimerCard({ state }: { state: TimerState }) {
         aria-label={`Open timer: ${label}, ${formatClock(remainingMs(state, now))} left`}
       >
         <span className="min-w-0">
-          <span className="block font-mono text-[15px] leading-tight font-medium tabular">
+          <span className="block text-[15px] leading-tight font-semibold tabular">
             {formatClock(remainingMs(state, now))}
           </span>
           <span className="block max-w-40 truncate text-[11px] leading-tight text-muted-foreground">

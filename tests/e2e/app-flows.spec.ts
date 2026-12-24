@@ -103,6 +103,47 @@ test("fits the timer and focus mode in a laptop viewport", async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
+test("toggles browser fullscreen in focus mode without disturbing the timer", async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signInWithEmulator(page);
+  await page.goto("/focus/");
+  const focus = page.locator("[data-focus-mode]");
+  const primary = focus.locator(".timer-primary");
+  await focus.getByRole("button", { name: "Start focus" }).click();
+  await expect(primary).toHaveAttribute("data-state", "running");
+  const isFullscreen = () => page.evaluate(() => document.fullscreenElement !== null);
+
+  await focus.getByRole("button", { name: "Fullscreen", exact: true }).click();
+  await expect.poll(isFullscreen).toBe(true);
+  await expect(focus.getByRole("button", { name: "Exit fullscreen" })).toBeVisible();
+  await expect(primary).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(() => focus.evaluate((el) => el.scrollHeight - el.clientHeight))
+    .toBeLessThanOrEqual(0);
+
+  // Esc while fullscreen only leaves fullscreen, never focus mode.
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => document.fullscreenElement && document.exitFullscreen());
+  await expect.poll(isFullscreen).toBe(false);
+  await expect(page).toHaveURL(/\/focus\/$/);
+  await expect(
+    focus.getByRole("button", { name: "Fullscreen", exact: true }),
+  ).toBeVisible();
+
+  await page.keyboard.press("f");
+  await expect.poll(isFullscreen).toBe(true);
+  await focus.getByRole("button", { name: "Exit focus mode" }).click();
+  await expect(page).toHaveURL(/\/timer\/$/);
+  await expect.poll(isFullscreen).toBe(false);
+  await expect(page.locator(".timer-primary")).toHaveAttribute("data-state", "running");
+  expect(pageErrors).toEqual([]);
+});
+
 test("starts, pauses and resumes the timer without mobile overflow", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
