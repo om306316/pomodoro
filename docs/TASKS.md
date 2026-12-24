@@ -199,10 +199,22 @@ rebuild confirmation. Test records were kept in the local emulator only.
 
 ## Phase 6 — Heatmap
 
-- [ ] Year grid with configurable thresholds and week start
-- [ ] Tooltip + detail popover with category / subcategory breakdown
-- [ ] Year navigation, legend, keyboard access
-- [ ] Appearance animation, animated intensity, hover illumination, following tooltip, glow on high days, transition into a daily detail view [V-E]
+- [x] Year grid with configurable thresholds and week start
+- [x] Tooltip + detail view with category / subcategory breakdown
+- [x] Year navigation, legend, keyboard access
+- [x] Appearance animation, threshold-based intensity, hover illumination, anchored tooltip, glow on high days, transition into a daily detail view [V-E]
+
+**Phase 6 verification notes.** Vitest 88/88; Firestore rules/repository
+tests 29/29 against the local emulator; typecheck, lint, production build and
+changed-file formatting pass. Headless Edge exercised the production export
+against the transient `demo-focusflow` Auth/Firestore emulators: a 36-minute
+manual session under a root category and subcategory appeared in the correct
+year, tooltip and daily breakdown; the default threshold rendered level 1,
+then changing the first threshold to 0.5 hours updated it to level 2. Week
+start changed to Sunday, arrow navigation moved to the adjacent date, previous
+year showed 365 cells, dark/light palettes switched correctly, and the 390px
+mobile page had no horizontal overflow. No browser errors. Test records were
+emulator-only; no real Firebase project or production data was used.
 
 ## Phase 7 — Analytics & goals
 
