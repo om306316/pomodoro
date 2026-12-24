@@ -419,3 +419,23 @@ resets the count.
   scene stage. Their transformed bounds had added 10 px of horizontal overflow
   at a 390 px viewport; clipping the decorative layer preserves the page
   layout and keeps the timer controls usable.
+
+### D-033 Timer and Focus Mode fit one viewport
+
+Users reported that Focus Mode was larger than a laptop screen (the controls
+were cut off) and that the Focus Mode entry was hard to find.
+
+- On desktop (lg and up) the Timer page grid is exactly one viewport tall:
+  `100svh` minus the shell's top padding, any banner and a slim bottom margin.
+  The orbital ring sits in a CSS size container and is
+  `min(100cqw, 100cqh, 30rem)`, so it takes whatever height the tabs, digits
+  and controls leave. The digits use `clamp(3.25rem, 9.5svh, 6rem)`. The setup
+  panel scrolls internally as a last resort rather than the page.
+- Focus Mode uses the same approach with a cap of 36rem and digits sized by
+  `min(11svh, 22vw)`. The phase/category pill moved into the header on wider
+  screens.
+- The emulator banner sets `--app-banner-h` (0 in production builds) so local
+  verification measures the same fit as production.
+- The **Focus mode** entry is a prominent pill at the top right of the Timer
+  page (above the setup panel on desktop, top row on phones). Phones keep a
+  scrolling page; Start stays above the tab bar at 390×664.

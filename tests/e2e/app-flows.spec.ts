@@ -74,6 +74,35 @@ test("keeps every signed-in route usable at a mobile viewport", async ({ page })
   expect(pageErrors).toEqual([]);
 });
 
+test("fits the timer and focus mode in a laptop viewport", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signInWithEmulator(page);
+  await page.goto("/timer/");
+  await expect(page.locator(".timer-primary")).toBeInViewport({ ratio: 1 });
+
+  const entry = page.getByRole("button", { name: "Focus mode", exact: true });
+  const box = await entry.boundingBox();
+  expect(box?.y ?? Infinity, "focus mode entry is at the top").toBeLessThan(120);
+  expect(
+    (box?.x ?? 0) + (box?.width ?? 0),
+    "focus mode entry is at the right",
+  ).toBeGreaterThan(1280 * 0.85);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollHeight))
+    .toBeLessThanOrEqual(720);
+
+  await entry.click();
+  const focus = page.locator("[data-focus-mode]");
+  await expect(focus.locator(".timer-primary")).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(() => focus.evaluate((el) => el.scrollHeight - el.clientHeight))
+    .toBeLessThanOrEqual(0);
+  expect(pageErrors).toEqual([]);
+});
+
 test("starts, pauses and resumes the timer without mobile overflow", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));

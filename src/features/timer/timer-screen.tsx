@@ -217,83 +217,96 @@ export function TimerScreen() {
 
   return (
     <>
-      {/* On phones the clock and controls matter more than the intro: keep the
-          heading for assistive tech only so Start stays above the fold. */}
-      <PageHeader
-        className="max-sm:sr-only short:sr-only"
-        eyebrow="Focus timer"
-        title="Deep work, one session at a time"
-        description="Pick a category, start the clock and let the sand run. Your time is saved even if you close the tab."
-      />
-
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px] xl:gap-12">
-        <section
-          aria-label="Timer"
-          className="flex flex-col items-center"
-          data-timer-status={state.status}
-          data-timer-phase={state.phase}
-        >
-          <PhaseTabs
-            state={state}
-            onSelect={guarded.switchPhase}
-            className="w-full max-w-md"
-          />
-
-          <div className="mt-4 w-full max-w-[clamp(15.5rem,calc(100svh_-_26rem),30rem)] px-5 sm:mt-6 lg:max-w-[clamp(22rem,calc(100svh_-_34rem),30rem)] short:mt-3 short:max-w-[clamp(18rem,calc(100svh_-_21rem),30rem)]">
-            <OrbitalTimer state={state}>
-              <TimerHourglass state={state} className="size-full" />
-            </OrbitalTimer>
-          </div>
-
-          <div className="aurora-scrim mt-1 flex flex-col items-center text-center">
-            <p className="flex max-w-full items-center gap-2 text-sm font-medium text-muted-foreground">
-              <span
-                className={
-                  state.phase === "focus"
-                    ? "size-2 rounded-full bg-brand shadow-[0_0_10px_var(--brand)]"
-                    : "size-2 rounded-full bg-success shadow-[0_0_10px_var(--success)]"
-                }
-                aria-hidden="true"
-              />
-              <span className="truncate">
-                {PHASE_LABEL[state.phase]}
-                {category && (
-                  <>
-                    {" · "}
-                    <span className="text-foreground">
-                      {category.map((c) => c.name).join(" › ")}
-                    </span>
-                  </>
-                )}
-              </span>
-            </p>
-            <Countdown
-              state={state}
-              className="mt-2 text-[clamp(3.5rem,12vw,6rem)] font-medium tracking-tight short:mt-1 short:text-[clamp(3.5rem,10svh,5rem)]"
-            />
-            <StatusLine state={state} />
-          </div>
-
-          <TimerControls
-            state={state}
-            onReset={guarded.reset}
-            className="mt-3 sm:mt-5 short:mt-3"
-          />
+      {/* Desktop: the grid is exactly one viewport tall (minus the shell's top
+          padding, any banner and a slim bottom margin; the negative margin
+          reclaims most of the shell's bottom padding) so the whole timer fits
+          without scrolling; the ring takes whatever height the other rows leave. */}
+      <div className="grid items-start gap-x-8 gap-y-4 max-lg:gap-y-3 lg:-mb-10 lg:h-[calc(100svh_-_var(--app-banner-h)_-_4rem)] lg:min-h-[30rem] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_minmax(0,1fr)] xl:gap-x-12">
+        <div className="flex justify-end max-lg:-mt-4 lg:col-start-2 lg:row-start-1">
           <Button
             variant="ghost"
-            size="sm"
-            className="mt-2 text-muted-foreground"
+            className="h-8 rounded-full border-brand/45 bg-[var(--glass-bg)] px-3.5 text-foreground shadow-[0_8px_28px_-14px_var(--brand)] backdrop-blur-xl hover:border-brand/80 lg:h-9 lg:px-4 [&_svg]:text-brand"
             onClick={() => router.push("/focus/", { scroll: false })}
           >
             <Maximize2 aria-hidden="true" />
-            Enter focus mode
+            Focus mode
           </Button>
-          <p className="sr-only" aria-live="polite">
-            {describe(state)}
-          </p>
-        </section>
+        </div>
 
-        <SessionPanel state={state} />
+        <div className="flex min-w-0 flex-col lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-full">
+          {/* On phones and short screens the clock and controls matter more
+              than the intro: keep the heading for assistive tech only. */}
+          <PageHeader
+            className="max-sm:sr-only short:sr-only lg:mb-4"
+            eyebrow="Focus timer"
+            title="Deep work, one session at a time"
+            description="Pick a category, start the clock and let the sand run. Your time is saved even if you close the tab."
+          />
+
+          <section
+            aria-label="Timer"
+            className="flex flex-col items-center lg:min-h-0 lg:flex-1"
+            data-timer-status={state.status}
+            data-timer-phase={state.phase}
+          >
+            <PhaseTabs
+              state={state}
+              onSelect={guarded.switchPhase}
+              className="w-full max-w-md shrink-0"
+            />
+
+            <div className="mt-3 w-full max-w-[clamp(14rem,calc(100svh_-_27.5rem),30rem)] px-5 sm:mt-6 lg:mt-3 lg:flex lg:min-h-0 lg:max-w-none lg:flex-1 lg:items-center lg:justify-center lg:px-0 lg:[container-type:size]">
+              <div className="w-full lg:size-[min(100cqw,100cqh,30rem)]">
+                <OrbitalTimer state={state}>
+                  <TimerHourglass state={state} className="size-full" />
+                </OrbitalTimer>
+              </div>
+            </div>
+
+            <div className="aurora-scrim mt-1 flex shrink-0 flex-col items-center text-center">
+              <p className="flex max-w-full items-center gap-2 text-sm font-medium text-muted-foreground">
+                <span
+                  className={
+                    state.phase === "focus"
+                      ? "size-2 rounded-full bg-brand shadow-[0_0_10px_var(--brand)]"
+                      : "size-2 rounded-full bg-success shadow-[0_0_10px_var(--success)]"
+                  }
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  {PHASE_LABEL[state.phase]}
+                  {category && (
+                    <>
+                      {" · "}
+                      <span className="text-foreground">
+                        {category.map((c) => c.name).join(" › ")}
+                      </span>
+                    </>
+                  )}
+                </span>
+              </p>
+              <Countdown
+                state={state}
+                className="mt-1 text-[clamp(3.5rem,12vw,6rem)] font-medium tracking-tight sm:mt-2 lg:mt-1 lg:text-[clamp(3.25rem,9.5svh,6rem)]"
+              />
+              <StatusLine state={state} />
+            </div>
+
+            <TimerControls
+              state={state}
+              onReset={guarded.reset}
+              className="mt-3 shrink-0 sm:mt-5 lg:mt-3"
+            />
+            <p className="sr-only" aria-live="polite">
+              {describe(state)}
+            </p>
+          </section>
+        </div>
+
+        <SessionPanel
+          state={state}
+          className="lg:col-start-2 lg:row-start-2 lg:max-h-full lg:overflow-y-auto short:space-y-4 short:p-4"
+        />
       </div>
       {guarded.dialog}
     </>

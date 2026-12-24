@@ -341,3 +341,20 @@ fallback screenshot are `files/phase10/focusflow-timer-aurora.webm` and
 `files/phase10/timer-2d-fallback.png` in the session files. Earlier focused
 checks in Phases A and 8 cover the 12-minute sustained run, dark/light themes,
 Focus Mode transitions, hidden-tab pause, and contrast.
+
+## Post-launch — Timer and Focus Mode fit one screen
+
+- [x] Prominent **Focus mode** button at the top right of the Timer page (replaces the small link under the controls)
+- [x] Timer page and Focus Mode fit a laptop/desktop viewport without page scrolling; ring, hourglass and digits scale with viewport height
+- [x] E2E regression test at 1280×720 (no scrolling, top-right entry, controls fully visible)
+
+**Verification notes.** Before the change, at 1280×720 Focus Mode overflowed
+by 352 px (controls ended at y = 968) and the Timer page by 87 px. After it,
+both pages have 0 px of vertical overflow at 1280×720, 1366×768, 1440×900,
+1536×864 and 1920×1080, measured in the local emulator build (which includes
+the 28 px emulator banner). The Timer ring is 340–480 px and the Focus Mode
+ring 338–576 px across those sizes. In Custom mode at 1280×720 the page still
+does not scroll; the setup panel scrolls 16 px internally only in the emulator
+build. On a 390 px phone, Start stays above the tab bar at 390×844 and
+390×664. Prettier, ESLint, TypeScript, 107 unit tests and 4/4 Playwright tests
+pass. Timer logic is unchanged.

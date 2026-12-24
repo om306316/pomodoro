@@ -6,6 +6,15 @@
 /* Laptop-height desktops (e.g. 1366×657, 1536×750 browser viewports). */
 @custom-variant short (@media (min-width: 64rem) and (max-height: 51.25rem));
 
+/* Height of the full-width notice above content (emulator builds only). The
+   timer page subtracts it so it still fits in one viewport. */
+:root {
+  --app-banner-h: 0px;
+}
+:root:has([data-app-banner]) {
+  --app-banner-h: 1.75rem;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Theme tokens → Tailwind                                                     */
 /* -------------------------------------------------------------------------- */
