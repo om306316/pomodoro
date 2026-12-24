@@ -25,6 +25,7 @@ import { requireFirebase } from "@/lib/firebase/client";
 import { useTimerNow } from "./clock";
 import * as engine from "./engine";
 import { PHASE_LABEL, formatClock } from "./format";
+import { flushOutbox } from "./outbox";
 import { TimerStore, type TimerEventListener } from "./store";
 
 /** A completion noticed later than this (tab asleep or closed) gets no sound. */
@@ -142,35 +143,49 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 
   // Persist focus records only after their undo window closes. The outbox
   // remains durable on failures, and the repository makes retries idempotent.
+  // A record that can never be written stays queued without blocking others.
+  const reportedRejections = useRef(new Set<string>());
   useEffect(() => {
     let cancelled = false;
     let retryTimer: number | null = null;
 
     const flush = async () => {
       const due = engine.dueRecords(store.getState(), Date.now());
-      for (const record of due) {
-        try {
-          await recordTimerSession(requireFirebase().db, user.uid, record);
-          await store.dispatch((current, ctx) =>
+      const { rejected, transientError } = await flushOutbox(
+        due,
+        (record) => recordTimerSession(requireFirebase().db, user.uid, record),
+        (record) =>
+          store.dispatch((current, ctx) =>
             engine.removeFromOutbox(current, [record.sessionId], ctx),
-          );
-          toast.dismiss("session-write-error");
-        } catch (error) {
-          console.error("FocusFlow: couldn't persist a focus session", error);
-          toast.error("Focus session is still queued", {
-            id: "session-write-error",
-            description:
-              error instanceof Error
-                ? `${error.message} We'll retry automatically.`
-                : "We'll retry automatically when the connection is available.",
-          });
-          if (!cancelled) {
-            retryTimer = window.setTimeout(() => void flush(), 15_000);
-          }
-          return;
-        }
-        if (cancelled) return;
+          ),
+        () => cancelled,
+      );
+      for (const { record, error } of rejected) {
+        if (reportedRejections.current.has(record.sessionId)) continue;
+        reportedRejections.current.add(record.sessionId);
+        console.error("FocusFlow: a focus session can't be saved as recorded", error);
+        toast.error("A focus session couldn't be saved", {
+          id: `session-rejected-${record.sessionId}`,
+          duration: 20_000,
+          description: `${
+            error instanceof Error ? error.message : "It breaks a data rule."
+          } It stays queued on this device and isn't counted in your stats.`,
+        });
       }
+      if (transientError) {
+        console.error("FocusFlow: couldn't persist a focus session", transientError);
+        toast.error("Focus session is still queued", {
+          id: "session-write-error",
+          description:
+            transientError instanceof Error
+              ? `${transientError.message} We'll retry automatically.`
+              : "We'll retry automatically when the connection is available.",
+        });
+        if (!cancelled) retryTimer = window.setTimeout(() => void flush(), 15_000);
+        return;
+      }
+      toast.dismiss("session-write-error");
+      if (cancelled) return;
 
       const nextDue = store
         .getState()

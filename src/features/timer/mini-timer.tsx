@@ -110,12 +110,15 @@ function MiniTimerCard({ state }: { state: TimerState }) {
 }
 
 /**
- * Compact floating timer on every page except the timer itself, while a phase
- * is running or paused, or a finished phase is waiting for the next one.
+ * Compact floating timer on every page except the timer and focus mode, while
+ * a phase is running or paused, or a finished phase is waiting for the next.
  */
 export function MiniTimer() {
   const state = useTimerState();
   const pathname = usePathname();
+  // Focus mode covers the whole app at once; an exit animation there would
+  // only flash underneath it, so the card is removed without one.
+  if (pathname.startsWith("/focus")) return null;
   const onTimerPage = pathname.startsWith("/timer");
   const visible = !onTimerPage && (state.status !== "idle" || state.completion !== null);
   return (

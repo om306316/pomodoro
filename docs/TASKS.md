@@ -411,3 +411,60 @@ reload, and in fullscreen Focus Mode; Resume returned to the running figure
 from that progress. Light theme (break), dark theme and a 390×844 phone with
 reduced motion all showed the seated pose. Before/after crops are in the
 session evidence folder. The cat E2E test now asserts the seated pose.
+
+- [x] Focus Mode no longer hides confirmation dialogs: it sits below z-50 dialogs, tooltips and toasts (D-041)
+- [x] Session corrections subtract the stored session inside the transaction; untouched editor fields keep their exact recorded values (D-040)
+- [x] History drops records deleted elsewhere, keeps loaded older pages, and offers "Load 50 older sessions" when a filter has no loaded matches (D-040)
+- [x] Journal entries older than the latest 180 load on demand and can't be blanked by an edit (D-040)
+- [x] Per-user providers remount when the signed-in account changes (D-040)
+- [x] Outbox writes each queued session independently; permanent rejections stay queued, unchanged, with one notice (D-040)
+- [x] Short phones (390×664, 375×667, 360×640) keep Start and the cat above the tab bar (D-039)
+- [x] Export, date keys and streaks spot-checked: no defects found
+
+**Verification notes (bug sweep).** Each defect was reproduced first, then
+re-checked in Edge against the emulators:
+
+- The phase-switch dialog in Focus Mode is now the topmost element and
+  clickable; before, the canvas covered it.
+- A new rules-emulator test shows a stale editor copy changing a 35 min day
+  to 30 min before the fix and 35 min after.
+- A new component test blanked an old journal field before the fix.
+- An in-place switch to account B showed account A's running timer before;
+  now B's timer is idle.
+- With 60 seeded sessions, History showed 50 plus Load More. A zero-match
+  search offered "Load 50 older sessions" and found the older match, and a
+  deletion made elsewhere disappeared live while the older page stayed.
+- An outbox holding a more-than-24-hour record followed by a valid one wrote
+  the valid one; the rejected record stayed queued byte-for-byte with a
+  single notice.
+- At 390×664 Start's clearance above the tab bar went from −4.5 px to
+  +63.5 px and the cat's from −42.6 px to +25.4 px; 360×640 is +55.5 and
+  +17.4 px.
+
+## Post-launch — smooth navigation and the 3D hourglass
+
+- [x] Pages stay fully opaque while navigating (6 px rise only) (D-042)
+- [x] 3D mode never shows the SVG hourglass first; the 3D code is preloaded when idle and renders as soon as it's compiled (D-042)
+- [x] Shaders compile without blocking the page; production skips synchronous shader-log reads (D-042)
+- [x] Focus Mode: backdrop at once, shell hidden and inert underneath, no mini timer behind it (D-041)
+- [x] Heatmap cells pop in with CSS instead of 365 JS animations (D-042)
+
+**Verification notes (smoothness).** Production build, hardware Edge
+(Adreno X1-85, D3D11), sampled every animation frame for 3 s after each
+navigation; desktop 1440×900 and phone 390×844:
+
+- **Page opacity:** dropped to 0.001 on every navigation before; now it never
+  drops below 1.
+- **SVG hourglass:** before, it showed for 0.7–2.2 s before the 3D one
+  (Timer, Focus Mode in and out); now no SVG frames appear on any route.
+- **Long tasks (desktop):** Timer → Focus Mode 742 → 291 ms; Focus Mode →
+  Timer 443 → 202 ms; repeat Timer visit 213 → 156 ms; Heatmap 206 → 111 ms.
+  Phone: Focus Mode 506 → 230 ms; first Timer visit 449 → 223 ms.
+- **Focus Mode:** the mini timer mounted under it for 204 frames and 16
+  controls behind it were tabbable; now 0 and 0, and the shell is never
+  visible under it.
+- **Limit:** the first Timer visit in a fresh browser session still pays
+  about 0.5 s to create the browser's first WebGL context and about 0.25 s
+  of cold driver shader compilation; repeat visits cost about 50 ms and 26 ms.
+- **Evidence:** before/after frame strips and the probe output are in the
+  session evidence folder.

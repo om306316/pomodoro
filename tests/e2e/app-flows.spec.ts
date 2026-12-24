@@ -191,6 +191,48 @@ test("opens focus mode in browser fullscreen without disturbing the timer", asyn
   expect(pageErrors).toEqual([]);
 });
 
+test("covers the app in focus mode and keeps its dialogs on top", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signInWithEmulator(page);
+  await page.goto("/timer/");
+  await page.getByRole("button", { name: "Start focus" }).click();
+  await page.goto("/focus/");
+  const focus = page.locator("[data-focus-mode]");
+  const shell = page.locator("[data-app-shell]");
+  await expect(focus.locator(".timer-primary")).toHaveAttribute("data-state", "running");
+
+  // Nothing of the app shows or takes focus underneath, not even the mini timer.
+  await expect(page.locator(".mini-timer")).toHaveCount(0);
+  await expect(shell).toHaveAttribute("inert", "");
+  await expect(shell).toBeHidden();
+
+  // Switching phase mid-session asks first; the dialog is topmost and usable.
+  await focus.getByRole("radio", { name: "Short break" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeVisible();
+  const dialogOnTop = await dialog.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      box.left + box.width / 2,
+      box.top + box.height / 2,
+    );
+    return hit !== null && element.contains(hit);
+  });
+  expect(dialogOnTop).toBe(true);
+  await dialog.getByRole("button", { name: "Keep going" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(focus.locator(".timer-primary")).toHaveAttribute("data-state", "running");
+
+  await focus.getByRole("button", { name: "Exit focus mode" }).click();
+  await expect(page).toHaveURL(/\/timer\/$/);
+  await expect(shell).not.toHaveAttribute("inert");
+  await expect(shell).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
 test("reaches every page from the mobile menu", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));

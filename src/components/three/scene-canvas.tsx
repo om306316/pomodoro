@@ -2,10 +2,11 @@
 
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree, type CanvasProps } from "@react-three/fiber";
-import { AnimatePresence, motion as Motion, useInView } from "motion/react";
+import { useInView } from "motion/react";
 import {
   Component,
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -83,12 +84,44 @@ function FrameLimiter({ fps }: { fps: number }) {
 }
 
 /**
- * Reports once the first frame has been drawn. The first render compiles the
- * shaders and can take a few hundred milliseconds, so the fallback stays
- * visible until then instead of leaving an empty canvas.
+ * Holds the first draw until every shader in the scene has compiled. Drawing
+ * straight away would block the page while the GPU compiles the programs;
+ * compileAsync uses KHR_parallel_shader_compile to wait without blocking. A
+ * positive-priority frame subscriber takes over rendering from R3F, so the
+ * frames in between draw nothing (the canvas is still transparent).
+ */
+function PrecompileGate({ onReady }: { onReady: () => void }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  useFrame(() => {}, 1);
+  useEffect(() => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      onReady();
+    };
+    // Never hold the scene back for long if the status checks stall.
+    const timeout = window.setTimeout(finish, 2500);
+    gl.compileAsync(scene, camera).then(finish, finish);
+    return () => {
+      done = true;
+      window.clearTimeout(timeout);
+    };
+  }, [gl, scene, camera, onReady]);
+  return null;
+}
+
+/**
+ * Reports once the first frame has been drawn. The canvas stays transparent
+ * until then instead of showing an empty or partly built scene.
  */
 function FirstPaint({ onPaint }: { onPaint: () => void }) {
   const reported = useRef(false);
+  const invalidate = useThree((s) => s.invalidate);
+  // Requests the first draw in on-demand mode too.
+  useEffect(() => invalidate(), [invalidate]);
   useFrame(() => {
     if (reported.current) return;
     reported.current = true;
@@ -103,8 +136,8 @@ function FirstPaint({ onPaint }: { onPaint: () => void }) {
  * is set, the tab is visible and the canvas is on screen; otherwise it renders
  * on demand. Resolution adapts to the measured frame rate, a sustained low
  * frame rate marks the GPU as degraded (Auto then switches to 2D), and WebGL
- * errors or context loss show `fallback`. The fallback also covers the canvas
- * until its first frame is drawn, then fades out.
+ * errors or context loss show `fallback`. The canvas fades in briefly once its
+ * first frame is drawn; nothing stands in for it while it starts.
  */
 export function SceneCanvas({
   children,
@@ -134,6 +167,9 @@ export function SceneCanvas({
   const [factor, setFactor] = useState(1);
   const [contextLost, setContextLost] = useState(false);
   const [painted, setPainted] = useState(false);
+  const [compiled, setCompiled] = useState(false);
+  const markCompiled = useCallback(() => setCompiled(true), []);
+  const markPainted = useCallback(() => setPainted(true), []);
   const lowStreak = useRef(0);
 
   const live = animate && inView && documentVisible;
@@ -162,15 +198,17 @@ export function SceneCanvas({
             dpr={dpr}
             camera={camera}
             gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-            style={{ opacity: painted ? 1 : 0, transition: "opacity 450ms ease-out" }}
+            style={{ opacity: painted ? 1 : 0, transition: "opacity 180ms ease-out" }}
             onCreated={({ gl }) => {
+              // Reading every shader's info log is a synchronous GPU round
+              // trip (~5–10 ms each on some drivers); keep it for development.
+              gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
               gl.domElement.addEventListener("webglcontextlost", (event) => {
                 event.preventDefault();
                 setContextLost(true);
               });
             }}
           >
-            {!painted && <FirstPaint onPaint={() => setPainted(true)} />}
             {live && maxFps && <FrameLimiter fps={maxFps} />}
             {live && (
               <PerformanceMonitor
@@ -188,20 +226,11 @@ export function SceneCanvas({
               />
             )}
             {children}
+            {/* After the children, so the whole scene is mounted when it compiles. */}
+            {!compiled && <PrecompileGate onReady={markCompiled} />}
+            {compiled && !painted && <FirstPaint onPaint={markPainted} />}
           </Canvas>
         </SceneQualityContext.Provider>
-        <AnimatePresence>
-          {!painted && (
-            <Motion.div
-              key="scene-fallback"
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              exit={{ opacity: 0, transition: { duration: 0.45, ease: "easeOut" } }}
-            >
-              {fallback}
-            </Motion.div>
-          )}
-        </AnimatePresence>
       </SceneErrorBoundary>
     </div>
   );

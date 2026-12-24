@@ -426,10 +426,15 @@ export async function updateSessionNotes(
   });
 }
 
+/**
+ * Applies a correction to the stored session. Totals are adjusted from the
+ * record read inside the transaction (not the caller's possibly stale copy),
+ * so concurrent edits from another tab or device cannot drift the summaries.
+ */
 export async function correctSession(
   db: Firestore,
   uid: string,
-  current: StudySession,
+  current: Pick<StudySession, "id">,
   correction: SessionCorrection,
 ): Promise<void> {
   validateWindow(correction.startedAt, correction.endedAt, correction.focusedMs);
@@ -437,42 +442,41 @@ export async function correctSession(
     throw new SessionDataError("Notes are limited to 2,000 characters.");
   }
   const category = categoryFields(correction.categoryPath, correction.categoryNames);
-  const corrected: StudySession = {
-    ...current,
-    ...category,
-    startedAt: correction.startedAt,
-    endedAt: correction.endedAt,
-    focusedMs: correction.focusedMs,
-    status: correction.status,
-    dateKey: toDateKey(correction.startedAt),
-    notes: correction.notes,
-    updatedAt: new Date(),
-    correctedAt: new Date(),
-  };
-  const oldRef = summaryRef(db, uid, current.dateKey);
-  const newRef = summaryRef(db, uid, corrected.dateKey);
+  const sessionRef = sessionDocument(db, uid, current.id);
   await runTransaction(db, async (transaction) => {
-    const sessionSnapshot = await transaction.get(sessionDocument(db, uid, current.id));
+    const sessionSnapshot = await transaction.get(sessionRef);
     if (!sessionSnapshot.exists())
       throw new SessionDataError("This session no longer exists.");
-    const oldDaySnapshot = await transaction.get(oldRef);
-    const newDaySnapshot =
-      current.dateKey === corrected.dateKey
-        ? oldDaySnapshot
-        : await transaction.get(newRef);
+    const stored = parseSession(current.id, sessionSnapshot.data());
+    const corrected: StudySession = {
+      ...stored,
+      ...category,
+      startedAt: correction.startedAt,
+      endedAt: correction.endedAt,
+      focusedMs: correction.focusedMs,
+      status: correction.status,
+      dateKey: toDateKey(correction.startedAt),
+      notes: correction.notes,
+      updatedAt: new Date(),
+      correctedAt: new Date(),
+    };
+    const sameDay = stored.dateKey === corrected.dateKey;
+    const oldDaySnapshot = await transaction.get(summaryRef(db, uid, stored.dateKey));
+    const newDaySnapshot = sameDay
+      ? oldDaySnapshot
+      : await transaction.get(summaryRef(db, uid, corrected.dateKey));
     const summaries = new Map<DateKey, DailySummary>();
     const oldBase = oldDaySnapshot.exists()
-      ? parseSummary(current.dateKey, oldDaySnapshot.data())
-      : blankSummary(current.dateKey);
-    summaries.set(current.dateKey, applySessionDelta(oldBase, current, -1));
-    const newBase =
-      current.dateKey === corrected.dateKey
-        ? summaries.get(corrected.dateKey)!
-        : newDaySnapshot.exists()
-          ? parseSummary(corrected.dateKey, newDaySnapshot.data())
-          : blankSummary(corrected.dateKey);
+      ? parseSummary(stored.dateKey, oldDaySnapshot.data())
+      : blankSummary(stored.dateKey);
+    summaries.set(stored.dateKey, applySessionDelta(oldBase, stored, -1));
+    const newBase = sameDay
+      ? summaries.get(corrected.dateKey)!
+      : newDaySnapshot.exists()
+        ? parseSummary(corrected.dateKey, newDaySnapshot.data())
+        : blankSummary(corrected.dateKey);
     summaries.set(corrected.dateKey, applySessionDelta(newBase, corrected, 1));
-    transaction.update(sessionDocument(db, uid, current.id), {
+    transaction.update(sessionRef, {
       ...sessionFields(corrected),
       correctedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),

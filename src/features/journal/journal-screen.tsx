@@ -20,6 +20,8 @@ import { useUser } from "@/features/auth/auth-provider";
 import {
   saveJournalEntry,
   subscribeJournalEntries,
+  subscribeJournalEntry,
+  RECENT_JOURNAL_ENTRIES,
   isValidJournalDateKey,
   type JournalEntry,
   type JournalFields,
@@ -113,8 +115,41 @@ function JournalWorkspace({ uid }: { uid: string }) {
     () => entries.find((entry) => entry.dateKey === selectedDate),
     [entries, selectedDate],
   );
-  const fields = drafts[selectedDate] ?? fieldsFrom(selectedEntry);
-  const savedFields = fieldsFrom(selectedEntry);
+  // The live list holds only the newest entries. A selected day older than
+  // that window is read on its own, and editing waits for it so saving can't
+  // blank the fields of an entry that simply wasn't loaded.
+  const oldestLoaded = entries.at(-1)?.dateKey;
+  const lookupDate =
+    !loading &&
+    entries.length >= RECENT_JOURNAL_ENTRIES &&
+    selectedDate &&
+    oldestLoaded &&
+    selectedDate < oldestLoaded
+      ? selectedDate
+      : null;
+  const [lookup, setLookup] = useState<{
+    dateKey: DateKey;
+    entry: JournalEntry | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!lookupDate) return;
+    return subscribeJournalEntry(
+      requireFirebase().db,
+      uid,
+      lookupDate,
+      (entry) => setLookup({ dateKey: lookupDate, entry }),
+      (error) => setLoadError(error),
+    );
+  }, [uid, lookupDate]);
+  const lookupPending = lookupDate !== null && lookup?.dateKey !== lookupDate;
+  const shownEntry = lookupDate
+    ? lookupPending
+      ? undefined
+      : (lookup?.entry ?? undefined)
+    : selectedEntry;
+  const entryLoading = loading || lookupPending;
+  const fields = drafts[selectedDate] ?? fieldsFrom(shownEntry);
+  const savedFields = fieldsFrom(shownEntry);
   const dirty =
     fields.learned !== savedFields.learned ||
     fields.accomplished !== savedFields.accomplished ||
@@ -190,7 +225,11 @@ function JournalWorkspace({ uid }: { uid: string }) {
               <div>
                 <CardTitle>{selectedDateValue}</CardTitle>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {selectedEntry ? "Saved reflection" : "No entry saved for this day yet"}
+                  {entryLoading
+                    ? "Loading…"
+                    : shownEntry
+                      ? "Saved reflection"
+                      : "No entry saved for this day yet"}
                 </p>
               </div>
             </div>
@@ -281,7 +320,9 @@ function JournalWorkspace({ uid }: { uid: string }) {
                     maxLength={4000}
                     rows={5}
                     onChange={(event) => updateField(key, event.target.value)}
-                    disabled={!selectedDate || loading || Boolean(loadError) || saving}
+                    disabled={
+                      !selectedDate || entryLoading || Boolean(loadError) || saving
+                    }
                     className="min-h-32 resize-y"
                   />
                 </div>
@@ -297,7 +338,7 @@ function JournalWorkspace({ uid }: { uid: string }) {
                 </p>
                 <Button
                   type="submit"
-                  disabled={!dirty || saving || loading || Boolean(loadError)}
+                  disabled={!dirty || saving || entryLoading || Boolean(loadError)}
                 >
                   {saving ? "Saving…" : "Save entry"}
                 </Button>

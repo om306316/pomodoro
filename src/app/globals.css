@@ -344,6 +344,11 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* Focus mode (portaled to <body>) covers the whole app: the shell stays
+     mounted underneath but isn't drawn (focus-mode-screen.tsx). */
+  [data-app-shell][data-covered] {
+    visibility: hidden;
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1043,6 +1048,23 @@ html[data-motion="off"] :is(.orbit-spin, .orbital-particle, .orbital-mark, .hg2d
     ),
     radial-gradient(40rem 18rem at 60% 2%, rgb(246 195 220 / 0.35), transparent 70%),
     linear-gradient(180deg, #f8f7fc 0%, #f3f3f9 55%, #eef0f8 100%);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Heatmap day cells: a staggered pop-in (full motion only). One CSS keyframe */
+/* instead of a JS animation per cell; `backwards` leaves hover scale intact. */
+/* -------------------------------------------------------------------------- */
+
+@keyframes heat-cell-in {
+  from {
+    opacity: 0;
+    transform: scale(0.78);
+  }
+}
+
+.heat-cell-in {
+  animation: heat-cell-in 180ms ease-out backwards;
+  animation-delay: var(--heat-delay, 0ms);
 }
 
 /* -------------------------------------------------------------------------- */

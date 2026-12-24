@@ -345,9 +345,9 @@ a "Start break / focus" action. The document title shows the countdown
   motion keeps a static 3D hourglass (no float, sway, parallax or flip),
   redrawn about once a second. Off motion, the 2D setting, software or no
   WebGL, a degraded GPU or a lost context show the SVG hourglass, which uses
-  the same volume maths. The SVG also covers the canvas while the 3D code
-  loads and until its first frame is drawn (shader compilation can take a
-  few hundred milliseconds), then crossfades out, so the ring is never empty.
+  the same volume maths. In 3D mode the SVG no longer stands in while the 3D
+  code loads or compiles: the ring briefly holds an empty, same-size box, then
+  the canvas fades in over 180 ms after its first frame (D-042).
 - **Frame:** a slow sway (±24°) around a small resting yaw rather than a full
   rotation, so no pillar ever hides the stream.
 - `window.__focusflowHourglass` (emulator builds only) exposes what the scene
@@ -570,6 +570,68 @@ reaches the end when time is up.
   announce progress. Timer logic is unchanged.
 - Layout: desktop sizes keep 0 px overflow; the ring gives up the cat's row,
   so it is 282–480 px on the Timer page and 276–576 px in Focus Mode across
-  1280×720–1920×1080. On phones the ring clamp reserves the row, so Start and
-  the cat sit above the tab bar at 390×844 and 360×740. At 390×664 the cat is
-  just below the fold and is reached by scrolling.
+  1280×720–1920×1080. On phones the ring clamp reserves the row (its floor is
+  9.5rem, and the countdown drops to 3rem on phones no taller than 700 px), so
+  Start and the cat sit above the tab bar from 360×640 to 414×896.
+
+### D-040 Data integrity fixes from the bug sweep
+
+A review of the whole app found these defects; each was reproduced first and
+now has a focused regression test or browser check.
+
+- **Corrections:** `correctSession` reads the stored session inside its
+  transaction and subtracts that from the day summaries, not the editor's
+  copy, which could be stale after an edit elsewhere (a 20 → 25 min change
+  made a 35 min day read 30 min). The editor keeps every field the user did
+  not touch exactly as recorded (seconds, `focusedMs`, the historical
+  category path and names) instead of re-deriving them from the form.
+- **History:** the live first page (50 newest) replaces its window on every
+  snapshot, so records deleted elsewhere disappear, while pages added with
+  "Load more" stay below it. A filter or search with no loaded matches still
+  offers "Load 50 older sessions".
+- **Journal:** the list holds the latest 180 entries; picking an older date
+  subscribes to that one document and keeps the fields read-only until it
+  arrives, so saving can no longer blank an old entry.
+- **Account switch:** every per-user provider (settings, summaries,
+  categories, timer and its outbox) is keyed by the signed-in UID, so a new
+  account without a sign-out in between starts from its own state.
+- **Outbox:** each queued session is written independently. A transient
+  failure is retried every 15 s; a permanent rejection (invalid data or a
+  rules denial) is reported once and the record stays queued, unchanged and
+  uncounted, without blocking later sessions. Firestore rules cap a session
+  at 24 hours from start to end, so a focus phase left paused for more than a
+  day can't be saved; FocusFlow keeps it on the device rather than altering
+  its times.
+
+### D-041 Focus Mode layering
+
+- Focus Mode sits at z-45: above the shell's z-40 bars, below z-50 dialogs,
+  tooltips and toasts, which portal to `<body>`. At z-100 the confirmation
+  dialog for switching phases mid-session opened invisibly underneath, and
+  the page looked frozen.
+- While Focus Mode is open the app shell stays mounted (the timer keeps
+  running) but is `inert` and `visibility: hidden`, set in a layout effect
+  before the first paint. Nothing behind it can be tabbed to or seen through
+  the translucent backdrop, and the backdrop appears at once with only its
+  content easing in (400 ms). The mini timer doesn't mount on `/focus`.
+
+### D-042 Smooth navigation and a direct 3D hourglass
+
+- Pages no longer start at opacity 0 on navigation; they appear at full
+  opacity with a 6 px rise (dropped when motion is reduced). Before, every
+  navigation blanked the page for 170–970 ms.
+- In 3D mode the SVG hourglass no longer appears first. The 3D code is
+  preloaded in an idle moment after sign-in (skipped with Data Saver) and
+  renders synchronously once loaded; until then, and while its shaders
+  compile, the ring holds an empty box of the same size. The SVG remains for
+  the 2D setting, motion off, missing or failed WebGL, a lost context, and a
+  failed download (which is retried on the next visit).
+- Shaders compile with `compileAsync` (`KHR_parallel_shader_compile`) before
+  the first draw, and production builds skip three's synchronous shader
+  info-log checks. Main-thread blocking when opening the Timer or Focus Mode
+  roughly halved (e.g. Timer → Focus Mode 742 → 321 ms of long tasks in Edge).
+  Creating the WebGL context (about 50 ms) and the studio environment remain
+  per mount; the first visit in a fresh browser profile also pays the GPU
+  driver's cold shader compile.
+- The heatmap's 365 day cells pop in with one CSS keyframe instead of a JS
+  animation each.

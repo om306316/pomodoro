@@ -10,7 +10,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
@@ -40,7 +40,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useUser } from "@/features/auth/auth-provider";
 import { useCategories } from "@/features/categories/categories-provider";
-import { pathTo } from "@/features/categories/tree";
 import type { Category } from "@/features/categories/types";
 import { useSummaries } from "@/features/stats/summaries-provider";
 import { formatDuration } from "@/lib/format";
@@ -56,22 +55,17 @@ import {
   updateSessionNotes,
   type SessionCursor,
 } from "./repository";
+import {
+  initialEditorFields,
+  resolveEditorValue,
+  type SessionEditorValue,
+} from "./editor-value";
 import type { SessionStatus, StudySession } from "./types";
 
 function mergeSessions(previous: StudySession[], incoming: StudySession[]) {
   const byId = new Map(previous.map((session) => [session.id, session]));
   for (const session of incoming) byId.set(session.id, session);
   return [...byId.values()].sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
-}
-
-function localDateTimeValue(value: Date) {
-  const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
-}
-
-function fromLocalDateTime(value: string) {
-  const result = new Date(value);
-  return Number.isFinite(result.getTime()) ? result : null;
 }
 
 function displayDate(key: string) {
@@ -112,6 +106,7 @@ function SessionsScreenContent({ userUid }: { userUid: string }) {
   const [records, setRecords] = useState<StudySession[]>([]);
   const [cursor, setCursor] = useState<SessionCursor | null>(null);
   const [hasMore, setHasMore] = useState(false);
+  const loadedOlder = useRef(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -131,9 +126,26 @@ function SessionsScreenContent({ userUid }: { userUid: string }) {
       requireFirebase().db,
       userUid,
       (page, nextCursor, more) => {
-        setRecords((previous) => mergeSessions(previous, page));
-        setCursor(nextCursor);
-        setHasMore(more);
+        // The snapshot is the truth for its window (newest first): records
+        // deleted or moved out elsewhere disappear. Older pages loaded with
+        // "Load more" are kept below the window.
+        const floor = more ? page.at(-1)?.startedAt.getTime() : undefined;
+        const live = new Set(page.map((session) => session.id));
+        setRecords((previous) =>
+          mergeSessions(
+            floor === undefined
+              ? []
+              : previous.filter(
+                  (session) =>
+                    !live.has(session.id) && session.startedAt.getTime() <= floor,
+                ),
+            page,
+          ),
+        );
+        if (!loadedOlder.current) {
+          setCursor(nextCursor);
+          setHasMore(more);
+        }
         setLoading(false);
       },
       (cause) => {
@@ -180,6 +192,7 @@ function SessionsScreenContent({ userUid }: { userUid: string }) {
     setLoadingMore(true);
     try {
       const page = await loadOlderSessions(requireFirebase().db, userUid, cursor);
+      loadedOlder.current = true;
       setRecords((previous) => mergeSessions(previous, page.sessions));
       setCursor(page.cursor);
       setHasMore(page.hasMore);
@@ -390,13 +403,24 @@ function SessionsScreenContent({ userUid }: { userUid: string }) {
           description={
             records.length === 0
               ? "Completed focus sessions and manual entries will appear here. Your timer is ready when you are."
-              : "Try changing the filters or add a session you tracked elsewhere."
+              : hasMore
+                ? "None of the loaded sessions match. Older sessions may, so load more or change the filters."
+                : "Try changing the filters or add a session you tracked elsewhere."
           }
           action={
             records.length === 0 ? (
               <Button variant="outline" onClick={() => setEditor("new")}>
                 <FilePlus2 />
                 Add a past session
+              </Button>
+            ) : hasMore ? (
+              <Button
+                variant="outline"
+                onClick={() => void loadMore()}
+                disabled={loadingMore}
+              >
+                <ChevronDown />
+                {loadingMore ? "Loading…" : `Load ${SESSION_PAGE_SIZE} older sessions`}
               </Button>
             ) : undefined
           }
@@ -624,16 +648,6 @@ function SessionCard({
   );
 }
 
-interface SessionEditorValue {
-  startedAt: Date;
-  endedAt: Date;
-  focusedMs: number;
-  status: SessionStatus;
-  categoryPath: string[];
-  categoryNames: string[];
-  notes: string;
-}
-
 function SessionEditor({
   session,
   options,
@@ -649,19 +663,14 @@ function SessionEditor({
 }) {
   const isNew = session === "new";
   const existing = session && session !== "new" ? session : null;
-  const now = new Date();
-  const defaultEnd = existing?.endedAt ?? now;
-  const defaultStart =
-    existing?.startedAt ?? new Date(defaultEnd.getTime() - 25 * 60_000);
-  const initialLeaf = existing?.categoryPath.at(-1) ?? "";
-  const [startedInput, setStartedInput] = useState(localDateTimeValue(defaultStart));
-  const [endedInput, setEndedInput] = useState(localDateTimeValue(defaultEnd));
-  const [minutes, setMinutes] = useState(
-    String(Math.max(1, Math.round((existing?.focusedMs ?? 25 * 60_000) / 60_000))),
-  );
-  const [status, setStatus] = useState<SessionStatus>(existing?.status ?? "completed");
+  const [initial] = useState(() => initialEditorFields(existing, new Date()));
+  const initialLeaf = initial.categoryId;
+  const [startedInput, setStartedInput] = useState(initial.started);
+  const [endedInput, setEndedInput] = useState(initial.ended);
+  const [minutes, setMinutes] = useState(initial.minutes);
+  const [status, setStatus] = useState<SessionStatus>(initial.status);
   const [categoryId, setCategoryId] = useState(initialLeaf);
-  const [notes, setNotes] = useState(existing?.notes ?? "");
+  const [notes, setNotes] = useState(initial.notes);
   const [submitting, setSubmitting] = useState(false);
 
   const staleOption =
@@ -674,34 +683,19 @@ function SessionEditor({
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const startedAt = fromLocalDateTime(startedInput);
-    const endedAt = fromLocalDateTime(endedInput);
-    const focusedMinutes = Number(minutes);
-    if (
-      !startedAt ||
-      !endedAt ||
-      !Number.isFinite(focusedMinutes) ||
-      focusedMinutes <= 0
-    ) {
-      toast.error("Enter valid session times and a positive focus duration.");
-      return;
-    }
-    const path = categoryId ? pathTo(byId, categoryId) : [];
-    if (categoryId && path.length === 0) {
-      toast.error("The selected category is no longer available.");
+    const result = resolveEditorValue(
+      existing,
+      initial,
+      { started: startedInput, ended: endedInput, minutes, categoryId, status, notes },
+      byId,
+    );
+    if ("error" in result) {
+      toast.error(result.error);
       return;
     }
     setSubmitting(true);
     try {
-      await onSave({
-        startedAt,
-        endedAt,
-        focusedMs: Math.round(focusedMinutes * 60_000),
-        status: isNew ? "completed" : status,
-        categoryPath: path.map((category) => category.id),
-        categoryNames: path.map((category) => category.name),
-        notes,
-      });
+      await onSave(result.value);
     } finally {
       setSubmitting(false);
     }

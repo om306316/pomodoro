@@ -2,8 +2,7 @@
 
 import { addDays, format, startOfWeek } from "date-fns";
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
-import { motion } from "motion/react";
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/common/error-state";
 import { PageHeader } from "@/components/shell/page-header";
@@ -564,7 +563,7 @@ export function HeatmapScreen() {
                   return (
                     <Tooltip key={dateKey}>
                       <TooltipTrigger asChild>
-                        <motion.button
+                        <button
                           ref={(element) => {
                             if (element) cellRefs.current.set(dateKey, element);
                             else cellRefs.current.delete(dateKey);
@@ -578,14 +577,13 @@ export function HeatmapScreen() {
                           onFocus={() => setFocusedDate(dateKey)}
                           onKeyDown={(event) => onCellKeyDown(event, dateKey)}
                           onClick={() => setSelectedDate(dateKey)}
-                          initial={fullMotion ? { opacity: 0, scale: 0.78 } : false}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{
-                            duration: fullMotion ? 0.18 : 0,
-                            delay: fullMotion
-                              ? Math.min(Math.floor(index / 7) * 0.006, 0.3)
-                              : 0,
-                          }}
+                          style={
+                            fullMotion
+                              ? ({
+                                  "--heat-delay": `${Math.min(Math.floor(index / 7) * 6, 300)}ms`,
+                                } as CSSProperties)
+                              : undefined
+                          }
                           className={cn(
                             "relative z-0 size-[11px] rounded-[3px] border border-foreground/5 bg-heat-0 outline-none transition-[filter,box-shadow,transform] duration-150 hover:z-10 hover:brightness-125 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
                             level === 1 && "bg-heat-1",
@@ -593,7 +591,7 @@ export function HeatmapScreen() {
                             level === 3 && "bg-heat-3",
                             level === 4 &&
                               "bg-heat-4 shadow-[0_0_9px_color-mix(in_oklch,var(--ring)_40%,transparent)]",
-                            fullMotion && "hover:scale-125",
+                            fullMotion && "heat-cell-in hover:scale-125",
                           )}
                         />
                       </TooltipTrigger>

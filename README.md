@@ -391,6 +391,7 @@ npx firebase-tools deploy --only hosting,firestore:rules,firestore:indexes --pro
 | No sound when a session ends                              | Browsers block audio until you interact with the page. Click anywhere once, then check Settings → Sound (enabled, volume, preview).                                    |
 | No browser notifications                                  | Enable them in Settings and allow notifications for the site in the browser.                                                                                           |
 | The timer is different on another device                  | The running timer is stored per browser, so it continues where it was started. Finished sessions sync through Firestore.                                               |
+| "A focus session couldn't be saved"                       | The session broke a data rule, most often a focus phase left paused for more than 24 hours. It stays queued on this device, uncounted, and later sessions still save.  |
 | `npm run test:e2e` cannot sign in                         | Rebuild in emulator mode first: the E2E sign-in helper exists only in emulator builds.                                                                                 |
 | `npm ci` fails with private registry URLs                 | Run `npm run lockfile:normalize`, then `npm ci` again.                                                                                                                 |
 

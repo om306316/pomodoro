@@ -4,7 +4,7 @@ import { Expand, Minimize2, Shrink } from "lucide-react";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { TimerHourglass } from "@/features/hourglass/hourglass";
@@ -80,6 +80,20 @@ export function FocusModeScreen() {
     };
   }, [exit, canFullscreen, toggleFullscreen]);
 
+  // The app shell stays mounted (the timer keeps running) but isn't drawn,
+  // focusable or announced while focus mode covers it. A layout effect runs
+  // before the first paint, so the shell never shows through the backdrop.
+  useLayoutEffect(() => {
+    const shell = document.querySelector<HTMLElement>("[data-app-shell]");
+    if (!shell) return;
+    shell.inert = true;
+    shell.dataset.covered = "";
+    return () => {
+      shell.inert = false;
+      delete shell.dataset.covered;
+    };
+  }, []);
+
   // Leaving focus mode (button, Esc or navigation) also leaves fullscreen.
   // Deferred and checked so a development StrictMode remount doesn't undo the
   // fullscreen the entry click requested.
@@ -108,17 +122,25 @@ export function FocusModeScreen() {
     "max-w-full truncate rounded-full border border-border/50 bg-background/70 px-4 py-1 text-sm font-medium text-muted-foreground shadow-sm backdrop-blur-md";
 
   // Everything fits one viewport: fixed rows (header, tabs, digits, controls)
-  // keep their size and the orbital ring takes the remaining height.
+  // keep their size and the orbital ring takes the remaining height. z-45
+  // covers the shell's z-40 bars but stays under z-50 dialogs and tooltips,
+  // which portal to the body. The backdrop is there from the first frame (the
+  // shell under it is hidden by CSS); only the content eases in.
+  const enter = {
+    initial: { opacity: 0, y: 10 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.4, ease: EASE_OUT_SOFT },
+  };
   const view = (
-    <motion.main
+    <main
       aria-label="Immersive focus mode"
-      className="fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-background/55 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-2xl sm:px-8"
-      initial={{ opacity: 0, scale: 1.015 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.65, ease: EASE_OUT_SOFT }}
+      className="fixed inset-0 z-[45] flex flex-col overflow-y-auto bg-background/55 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-2xl sm:px-8"
       data-focus-mode
     >
-      <header className="mx-auto grid w-full max-w-6xl shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+      <motion.header
+        {...enter}
+        className="mx-auto grid w-full max-w-6xl shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+      >
         <p className="truncate text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">
           FocusFlow <span className="mx-1 text-brand">/</span> Focus mode
         </p>
@@ -154,9 +176,12 @@ export function FocusModeScreen() {
             Exit focus mode
           </Button>
         </div>
-      </header>
+      </motion.header>
 
-      <div className="mx-auto flex min-h-[30rem] w-full max-w-4xl flex-1 flex-col items-center pt-4 text-center">
+      <motion.div
+        {...enter}
+        className="mx-auto flex min-h-[30rem] w-full max-w-4xl flex-1 flex-col items-center pt-4 text-center"
+      >
         <p className={`${pill} mb-3 inline-block shrink-0 sm:hidden`}>{status}</p>
 
         <PhaseTabs
@@ -190,10 +215,10 @@ export function FocusModeScreen() {
         <p className="mt-3 shrink-0 text-xs text-muted-foreground">
           Your timer and category stay unchanged when you leave focus mode.
         </p>
-      </div>
+      </motion.div>
 
       {guarded.dialog}
-    </motion.main>
+    </main>
   );
 
   return createPortal(view, document.body);

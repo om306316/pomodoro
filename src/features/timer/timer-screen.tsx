@@ -265,7 +265,7 @@ export function TimerScreen() {
                 padding keeps it clear of the phase tabs. On phones the height
                 clamp absorbs that padding and the progress cat's row so Start
                 and the cat stay above the tab bar. */}
-            <div className="mt-3 w-full max-w-[clamp(14rem,calc(100svh_-_31rem),30rem)] px-5 pt-3.5 sm:mt-6 lg:mt-3 lg:flex lg:min-h-0 lg:max-w-none lg:flex-1 lg:items-center lg:justify-center lg:px-0 lg:pt-4 lg:[container-type:size]">
+            <div className="mt-3 w-full max-w-[clamp(9.5rem,calc(100svh_-_31rem),30rem)] px-5 pt-3.5 sm:mt-6 lg:mt-3 lg:flex lg:min-h-0 lg:max-w-none lg:flex-1 lg:items-center lg:justify-center lg:px-0 lg:pt-4 lg:[container-type:size]">
               <div className="w-full lg:size-[min(100cqw,100cqh,30rem)]">
                 <OrbitalTimer state={state}>
                   <TimerHourglass state={state} className="size-full" />
@@ -297,7 +297,7 @@ export function TimerScreen() {
               </p>
               <Countdown
                 state={state}
-                className="mt-1 text-[clamp(3.5rem,12vw,6rem)] sm:mt-2 lg:mt-1 lg:text-[clamp(3.25rem,9.5svh,6rem)]"
+                className="mt-1 text-[clamp(3.5rem,12vw,6rem)] max-sm:[@media(max-height:43.75rem)]:text-[3rem] sm:mt-2 lg:mt-1 lg:text-[clamp(3.25rem,9.5svh,6rem)]"
               />
               <StatusLine state={state} />
             </div>

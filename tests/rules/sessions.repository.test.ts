@@ -153,6 +153,36 @@ describe("session repository (emulator + rules)", () => {
     });
   });
 
+  it("subtracts the stored session, not a stale editor copy, when correcting", async () => {
+    const firestore = db();
+    await recordTimerSession(firestore, "alice", focusRecord());
+    await recordTimerSession(
+      firestore,
+      "alice",
+      focusRecord({ sessionId: "timer-record-2", focusedMs: 20 * 60_000 }),
+    );
+    const stale = (await sessions(firestore)).find(
+      (session) => session.id === "timer-record-1",
+    )!;
+    const edit = (focusedMs: number, notes: string) => ({
+      startedAt: stale.startedAt,
+      endedAt: stale.endedAt,
+      focusedMs,
+      status: stale.status,
+      categoryPath: stale.categoryPath,
+      categoryNames: stale.categoryNames,
+      notes,
+    });
+    // Another tab corrects the session first; this editor still holds 25 min.
+    await correctSession(firestore, "alice", stale, edit(20 * 60_000, "First fix"));
+    await correctSession(firestore, "alice", stale, edit(15 * 60_000, "Second fix"));
+    const summary = (await summaries(firestore)).get(stale.dateKey);
+    expect(summary).toMatchObject({
+      focusMs: 35 * 60_000,
+      byNode: { company: 35 * 60_000, amazon: 35 * 60_000, dsa: 35 * 60_000 },
+    });
+  });
+
   it("rebuilds drifted summaries from session records and deletes orphan summaries", async () => {
     const firestore = db();
     await recordTimerSession(firestore, "alice", focusRecord());

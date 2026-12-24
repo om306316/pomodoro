@@ -13,7 +13,8 @@ import {
 import { fromDateKey, toDateKey, type DateKey } from "@/lib/dates";
 
 export const JOURNAL_ENTRY_LIMIT = 4000;
-const RECENT_ENTRY_LIMIT = 180;
+/** Newest entries kept live for the list; older days are looked up one by one. */
+export const RECENT_JOURNAL_ENTRIES = 180;
 
 export interface JournalFields {
   learned: string;
@@ -99,7 +100,7 @@ export function subscribeJournalEntries(
   const entries = query(
     collection(db, "users", uid, "journal"),
     orderBy("dateKey", "desc"),
-    limit(RECENT_ENTRY_LIMIT),
+    limit(RECENT_JOURNAL_ENTRIES),
   );
   return onSnapshot(
     entries,
@@ -109,6 +110,36 @@ export function subscribeJournalEntries(
           snapshot.docs.map((entry) =>
             parseJournalEntry(entry.id, entry.data({ serverTimestamps: "estimate" })),
           ),
+        );
+      } catch (error) {
+        onError(
+          error instanceof Error ? error : new Error("Journal data could not be read."),
+        );
+      }
+    },
+    onError,
+  );
+}
+
+/** Live view of one day's entry (null when that day has none). */
+export function subscribeJournalEntry(
+  db: Firestore,
+  uid: string,
+  dateKey: DateKey,
+  onEntry: (entry: JournalEntry | null) => void,
+  onError: (error: Error) => void,
+) {
+  return onSnapshot(
+    doc(db, "users", uid, "journal", dateKey),
+    (snapshot) => {
+      try {
+        onEntry(
+          snapshot.exists()
+            ? parseJournalEntry(
+                snapshot.id,
+                snapshot.data({ serverTimestamps: "estimate" }),
+              )
+            : null,
         );
       } catch (error) {
         onError(
