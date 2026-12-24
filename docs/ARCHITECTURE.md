@@ -81,7 +81,7 @@ src/
     page.tsx                 Landing / sign-in
     (app)/layout.tsx         Auth guard + application shell (sidebar, mini timer)
     (app)/dashboard/ ...     One folder per authenticated page
-    focus/page.tsx           Ambient focus mode (full screen, no shell)
+    (app)/focus/page.tsx     Full-screen Focus Mode, sharing authenticated providers
   components/
     ui/                      shadcn/ui primitives (generated, lightly themed)
     shell/                   App chrome: sidebar, mobile nav, page header, user menu
@@ -96,7 +96,8 @@ src/
     auth/                    Auth provider, guard, sign-in button
     categories/              Category tree logic, repository, provider, cards, dialogs
     stats/                   Daily-summary listener + per-node statistics math
-    timer/                   Pure engine, store, runtime, timer UI, mini timer
+    timer/                   Pure engine, store, runtime, timer UI, mini timer,
+                             full-screen Focus Mode screen
     sessions/                Session repository, history UI, manual entries
     heatmap/                 Year grid builder, heatmap UI, day breakdown
     analytics/               Metric/streak/insight math, charts, dashboard widgets
@@ -105,8 +106,8 @@ src/
     journal/                 Daily journal
     settings/                Settings schema/defaults, settings UI
     audio/                   Web Audio synthesized chimes + ambient soundscapes
+    notifications/           Goal, streak and phase-completion browser alerts
     hourglass/               3D hourglass (R3F) + SVG fallback
-    focus/                   Ambient focus mode
     export/                  CSV / JSON export
   lib/
     firebase/                App/Auth/Firestore initialization, emulator wiring
@@ -149,7 +150,11 @@ Rules of thumb:
    aimed at `endsAt`, a 1 s safety interval and visibility/focus/pageshow
    wake-ups), plays the completion sound, shows toasts and keeps the document
    title in sync. Pages and the floating mini timer render from the same store.
-   Phase 5 adds the recorder that drains the session outbox into Firestore.
+   The session recorder drains the outbox into Firestore.
+5. `AmbientAudioRuntime` — mounted once in the authenticated layout; it follows
+   persisted soundscape settings and synthesizes local audio with Web Audio.
+   Focus Mode is a route in the same provider tree, so entering or leaving it
+   does not recreate the timer or audio runtime.
 
 ### Timer engine
 
@@ -257,6 +262,10 @@ path), never by querying sessions.
   on ordinary pages). It renders at a fraction of screen resolution, capped at
   24–30 fps, with no React work per frame. It stops when the tab is hidden and
   draws a single frame under reduced motion (D-020).
+- Focus Mode shares the existing timer state and providers; its animated
+  background remains decorative and does not participate in timer measurement.
+  Ambient audio uses local Web Audio buffers/oscillators rather than remote
+  assets.
 - Recharts and other heavy widgets are lazy loaded per route.
 - Timer accuracy is independent of rendering: frame drops in charts or 3D can
   only delay a repaint, never change elapsed time.

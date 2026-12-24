@@ -65,7 +65,7 @@ Two briefs are merged into one plan:
 - [x] Verified in Edge with hardware WebGL: every route, sidebar readability, click-through, dark/light, reduced motion, hidden tab, context loss/restore, mobile, 12-minute sustained run (see the Phase A notes below)
 - [x] Readability pass: `aurora-scrim` behind text that sits directly on the aurora (page headers, landing hero and brand), denser glass and bars, opaque emulator banner, softer crown peak and light-mode coverage, `--subtle-foreground` and light `--warning` raised to AA
 - [x] Re-check the timer scene on the finished Timer screen (Phase 4): readability with the real timer UI and the contrast audit (0 failures; minute labels get local scrims); dashboard ↔ timer navigation in the recording
-- [ ] Re-check the focus scene on the finished Focus Mode screen (Phase 8), including the contrast audit
+- [x] Re-check the focus scene on the finished Focus Mode screen (Phase 8), including the contrast audit
 
 **Phase A verification notes.** Rendering backend: hardware WebGL, ANGLE
 (Qualcomm Adreno X1-85, Direct3D 11), in both headed and headless Edge. At
@@ -90,6 +90,14 @@ failed and the worst regular-copy ratio was 1.0:1. After it, 0 of 644 fail:
 regular copy is at least 4.84:1 and large text at least 3.96:1. The Settings
 subtitle and the mobile Focus Timer subheading, the two frames flagged in
 review, now measure 5.61:1 and 5.69:1 or better.
+
+**Phase 8 follow-up.** 120 composited screenshots covered the Settings subtitle,
+Timer copy and full Focus Mode screen at 20 motion points in both themes on a
+390×844 viewport. Across 34 visible text runs, regular-copy contrast remained
+at least 4.82:1; the minimum was the Focus Mode exit control in light theme.
+The previously flagged Settings subtitle measured 5.64:1 (dark) and 5.70:1
+(light). The exit control uses a near-opaque local surface to retain AA over
+the brightest aurora frames.
 
 ## Phase 3 — Categories
 
@@ -236,13 +244,32 @@ Firebase project or production data was used.
 
 ## Phase 8 — Focus mode, completion, sound, polish
 
-- [ ] SVG hourglass fallback for weak GPUs / no WebGL / 3D disabled
-- [ ] Session completion: sand stops, particle burst, ring completes, message with category + duration, sound; softer break variant [V-D]
-- [ ] Synthesized focus / break sounds, volume, previews, custom files
-- [ ] Browser notifications (optional), goal + streak milestone notifications
-- [ ] Cinematic full-screen focus mode with hourglass + orbital timer, controls, particles; exit keeps timer state [V-D]
-- [ ] Ambient sounds: rain, fireplace, forest, white noise, ocean waves; volume + mute [V-D]
-- [ ] Micro-interactions throughout (buttons, nav, cards, modals, toasts, dropdowns, theme switch) [V-E]
+- [x] SVG hourglass fallback for weak GPUs / no WebGL / 3D disabled
+- [x] Session completion: sand stops, particle burst, ring completes, message with category + duration, sound; softer break variant [V-D]
+- [x] Synthesized focus / break sounds, volume, previews, custom files
+- [x] Browser notifications (optional), goal + streak milestone notifications
+- [x] Cinematic full-screen focus mode with hourglass + orbital timer, controls, particles; exit keeps timer state [V-D]
+- [x] Ambient sounds: rain, fireplace, forest, white noise, ocean waves; volume + mute [V-D]
+- [x] Micro-interactions throughout (buttons, nav, cards, modals, toasts, dropdowns, theme switch) [V-E]
+
+**Phase 8 verification notes.** Vitest 97/97; Prettier, typecheck, ESLint and
+production build pass, including the static `/focus/` route. Headless Edge on
+the local Auth/Firestore emulators verified Focus Mode entry/exit through
+client navigation: the timer stayed running, one aurora canvas and its renderer
+survived both route changes, and Escape returned to the Timer. At 390×844 there
+was no horizontal overflow in light mode; dark desktop and light mobile
+screenshots are in the session files. A 90-second Focus Mode run at 1440×900
+held 29.5–29.7 fps at high quality, with a 648×405 aurora buffer, 140
+particles, 0.14–0.16 ms frame-issue CPU time and no quality downgrades. The
+moving clip is `files/phase8/focus-mode-aurora.webm`.
+
+The browser checks also covered custom audio upload, preview, emulator
+persistence and removal; ambient-ocean preview; optional notification
+permission and goal/streak controls; the static-gradient switch; and Reduced
+motion in Focus Mode (0 additional background frames over 2 seconds). No page
+errors were observed. All test users and settings were emulator-only. The
+Firestore rules were unchanged and were not rerun in this phase; Phase 10 still
+owns the committed Playwright configuration, end-to-end suite and CI wiring.
 
 ## Phase 9 — Settings, journal, export, extras
 

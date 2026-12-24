@@ -7,6 +7,8 @@ import { AuthGate } from "@/features/auth/auth-gate";
 import { EmulatorBadge } from "@/features/auth/emulator-badge";
 import { UserMenu } from "@/features/auth/user-menu";
 import { CategoriesProvider } from "@/features/categories/categories-provider";
+import { AmbientAudioRuntime } from "@/features/audio/ambient-runtime";
+import { ProductivityNotifications } from "@/features/notifications/productivity-notifications";
 import { SettingsProvider } from "@/features/settings/settings-provider";
 import { SummariesProvider } from "@/features/stats/summaries-provider";
 import { MiniTimer } from "@/features/timer/mini-timer";
@@ -19,6 +21,8 @@ export default function AuthenticatedLayout({ children }: { children: ReactNode 
         <SummariesProvider>
           <CategoriesProvider>
             <TimerProvider>
+              <AmbientAudioRuntime />
+              <ProductivityNotifications />
               <AppShell
                 banner={<EmulatorBadge />}
                 floating={<MiniTimer />}

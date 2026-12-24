@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { playSound, unlockAudio } from "@/features/audio/chimes";
 import { useUser } from "@/features/auth/auth-provider";
 import { useCategories } from "@/features/categories/categories-provider";
+import { showBrowserNotification } from "@/features/notifications/browser";
 import { isSelectable, pathTo } from "@/features/categories/tree";
 import { useSettings } from "@/features/settings/settings-provider";
 import { recordTimerSession } from "@/features/sessions/repository";
@@ -236,10 +237,23 @@ export function TimerProvider({ children }: { children: ReactNode }) {
             playSound(
               completion.phase === "focus" ? sound.focusSound : sound.breakSound,
               sound.volume,
+              sound.customSoundDataUrl,
             );
           }
           const when = late ? `Ended at ${timeOfDay(completion.at)}` : null;
           const nextLabel = PHASE_LABEL[next].toLowerCase();
+          if (current.notifications.browser) {
+            showBrowserNotification(
+              completion.phase === "focus" ? "Focus session complete" : "Break complete",
+              {
+                body:
+                  completion.phase === "focus"
+                    ? `${formatDuration(completion.focusedMs)} focused${nameOf(completion.categoryId) ? ` · ${nameOf(completion.categoryId)}` : ""}`
+                    : "Your break is complete.",
+                tag: `focusflow-phase-${completion.at}`,
+              },
+            );
+          }
           if (completion.phase === "focus") {
             toast.success("Focus session complete", {
               id: "timer-phase",

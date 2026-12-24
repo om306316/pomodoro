@@ -135,14 +135,16 @@ migrations.
 ```ts
 {
   appearance: { theme: "dark" | "light" | "system", accent: AccentColor,
-                motion: "full" | "reduced" | "off", reducedMotion: "system" | "always",
+                motion: "full" | "reduced" | "off",
+                reducedMotion: "system" | "always" | "never",
                 hourglass: "auto" | "3d" | "2d" | "off", animatedBackground: boolean },
   timer:      { focusMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15,
                 longBreakInterval: 4, autoStartBreaks: false, autoStartFocus: false,
                 presets: [{ id, label, minutes, categoryId | null }] },
   sound:      { enabled: true, volume: 0.6, focusSound: SoundId, breakSound: SoundId,
                 ambient: { kind: "rain" | "fireplace" | "forest" | "white" | "ocean",
-                           enabled: false, volume: 0.4 } },
+                           enabled: false, volume: 0.35 },
+                customSoundDataUrl: string | null, customSoundName: string | null },
   notifications: { browser: false, goalReached: true, streakMilestones: true },
   productivity: { dailyTargetMinutes: 240, weeklyTargetMinutes: 1200,
                   heatmapThresholdsHours: [1, 2, 4], weekStartsOn: 1,
@@ -151,8 +153,12 @@ migrations.
 }
 ```
 
-Custom sound files are stored per device in IndexedDB (never uploaded); the
-settings document only records which sound is selected.
+Custom audio is user-selected and stored in this settings document as a
+bounded base64 data URL, so it follows the signed-in account across devices.
+The upload limit is 160 KB; normalization rejects data URLs longer than
+250,000 characters or without an `audio/*` base64 prefix. The settings document
+also stores the custom filename (up to 120 characters). No separate Storage
+bucket or third-party audio URL is used.
 
 ## `journal/{dateKey}`
 

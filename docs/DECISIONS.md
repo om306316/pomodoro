@@ -91,7 +91,10 @@ All chimes and ambient soundscapes (rain, fireplace, forest, white noise,
 ocean waves) are
 synthesized with the Web Audio API — no third-party audio files, no licensing
 questions, no network fetches. Users can pick a custom audio file per event;
-it is stored only on that device (IndexedDB).
+the user-selected file is stored as a bounded base64 data URL in that user's
+Firestore settings document (160 KB upload limit, with normalization rejecting
+data URLs over 250,000 characters). This keeps the setting portable across
+signed-in devices without a separate Storage bucket or external audio service.
 
 ### D-013 History search and filters are client-side
 
@@ -250,8 +253,8 @@ other. No sessions, times or statistics are ever generated.
   the animated border runs only on hover, focus or expansion.
 - **Statistics** (today, this week, this month, all time, target progress,
   last studied) come from `dailySummaries.byNode`, so intermediate nodes count
-  their whole subtree and nothing is double-counted. Until Phase 5 records
-  sessions they show 0m with a note saying so.
+  their whole subtree and nothing is double-counted. Empty categories show 0m
+  and explain that no study time has been recorded yet.
 - **Start focus** links to `/timer/?category=<id>`; Phase 4's timer reads and
   clears the parameter. Inactive categories (or ones under an inactive
   ancestor) cannot start sessions.
@@ -296,20 +299,20 @@ plus `{config, now}` and returns the next state and events.
   the tab that made the change. Other tabs follow through `storage` events.
 - Finished focus periods go into an outbox inside the timer state. Each entry
   carries a snapshot of the category path and names, plus `notBefore` for the
-  Undo window. Phase 5's recorder writes them to Firestore as immutable
-  sessions plus summary increments, then removes them. Phase 4 stores and
-  displays, but does not yet write sessions, so the "today" counters stay at
-  zero until Phase 5.
+  Undo window. The session recorder writes them to Firestore as immutable
+  sessions plus summary increments, then removes them. At the Phase 4
+  checkpoint, the outbox was stored and displayed but sessions were not yet
+  written; Phase 5 added the recorder.
 
-### D-026 Completion sound and alerts in Phase 4
+### D-026 Phase 4 completion audio and timer title
 
 The four built-in sounds (chime, bowl, marimba, bells) are synthesized with
 Web Audio (sine partials, low-pass and a short convolution reverb), so no audio
 files ship. Audio is unlocked on the first pointer or key press. Custom sound
-files and browser notifications are Phase 8. Until then "custom" falls back to
-the chime, and a completion shows a toast with a "Start break / focus"
-action. The document title shows the countdown (`12:34 · Focus — …`, or
-`Paused · …`).
+files and browser notifications were deferred to Phase 8; at the Phase 4
+checkpoint, "custom" fell back to the chime and completion showed a toast with
+a "Start break / focus" action. The document title shows the countdown
+(`12:34 · Focus — …`, or `Paused · …`). Phase 8 behavior is recorded in D-030.
 
 ### D-027 3D hourglass: analytic sand, reflective glass, fixed frame-rate caps
 
@@ -372,3 +375,19 @@ resets the count.
 - The countdown digits roll, but the new digit starts only after the old one
   has mostly left (0.14 s exit, 0.1 s delay, 0.3 s entry), so the time is
   never shown double-exposed.
+
+### D-030 Focus Mode, soundscapes and browser alerts
+
+- Focus Mode is a dedicated `/focus/` route. Its screen portals to the document
+  body so it can fill the viewport without changing the authenticated shell or
+  remounting providers. It uses the same `TimerProvider` and timer state as
+  `/timer/`; route changes never start, pause or reset the timer.
+- The Focus Mode exit button and Escape key return to `/timer/`. The screen
+  keeps its own scrollable viewport on small devices while locking background
+  page scrolling.
+- Ambient loops are generated locally with Web Audio and controlled by the
+  persisted sound settings. Custom completion audio is a user-selected file
+  stored in the signed-in user's settings document (D-012).
+- Browser notifications are opt-in. The app requests browser permission only
+  when the user enables notifications, and the app preference remains
+  separate from the browser's permission state.

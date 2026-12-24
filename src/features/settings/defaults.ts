@@ -38,6 +38,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
     volume: 0.6,
     focusSound: "chime",
     breakSound: "marimba",
+    customSoundDataUrl: null,
+    customSoundName: null,
     ambient: { kind: "rain", enabled: false, volume: 0.35 },
   },
   notifications: {
@@ -123,6 +125,12 @@ export function normalizeSettings(input: unknown): UserSettings {
   const timer = asObject(root.timer);
   const sound = asObject(root.sound);
   const ambient = asObject(sound.ambient);
+  const customSoundDataUrl =
+    typeof sound.customSoundDataUrl === "string" &&
+    sound.customSoundDataUrl.length <= 250_000 &&
+    /^data:audio\/[^;,]+;base64,/.test(sound.customSoundDataUrl)
+      ? sound.customSoundDataUrl
+      : null;
   const notifications = asObject(root.notifications);
   const productivity = asObject(root.productivity);
 
@@ -168,6 +176,11 @@ export function normalizeSettings(input: unknown): UserSettings {
       volume: num(sound.volume, d.sound.volume, [0, 1]),
       focusSound: pick(SOUND_IDS, sound.focusSound, d.sound.focusSound),
       breakSound: pick(SOUND_IDS, sound.breakSound, d.sound.breakSound),
+      customSoundDataUrl,
+      customSoundName:
+        customSoundDataUrl && typeof sound.customSoundName === "string"
+          ? sound.customSoundName.slice(0, 120)
+          : null,
       ambient: {
         kind: pick(AMBIENT_KINDS, ambient.kind, d.sound.ambient.kind),
         enabled: bool(ambient.enabled, d.sound.ambient.enabled),

@@ -50,6 +50,26 @@ describe("normalizeSettings", () => {
     ]);
     expect(result.productivity.restDays).toEqual([0, 6]);
   });
+
+  it("keeps only bounded audio data URLs for custom sounds", () => {
+    const result = normalizeSettings({
+      sound: {
+        customSoundDataUrl: "data:audio/wav;base64,YQ==",
+        customSoundName: "bell.wav",
+      },
+    });
+    expect(result.sound.customSoundDataUrl).toBe("data:audio/wav;base64,YQ==");
+    expect(result.sound.customSoundName).toBe("bell.wav");
+
+    const invalid = normalizeSettings({
+      sound: {
+        customSoundDataUrl: `data:audio/wav;base64,${"a".repeat(250_001)}`,
+        customSoundName: "too-large.wav",
+      },
+    });
+    expect(invalid.sound.customSoundDataUrl).toBeNull();
+    expect(invalid.sound.customSoundName).toBeNull();
+  });
 });
 
 describe("resolveMotion", () => {

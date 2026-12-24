@@ -62,6 +62,8 @@ export interface SoundSettings {
   volume: number;
   focusSound: SoundId;
   breakSound: SoundId;
+  customSoundDataUrl: string | null;
+  customSoundName: string | null;
   ambient: { kind: AmbientKind; enabled: boolean; volume: number };
 }
 

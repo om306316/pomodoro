@@ -1,11 +1,12 @@
 "use client";
 
-import { CheckCircle2, Coffee, X } from "lucide-react";
+import { CheckCircle2, Coffee, Maximize2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shell/page-header";
+import { Button } from "@/components/ui/button";
 import { useCategories } from "@/features/categories/categories-provider";
 import { isSelectable } from "@/features/categories/tree";
 import { TimerHourglass } from "@/features/hourglass/hourglass";
@@ -205,6 +206,7 @@ function EndsAt({ state }: { state: TimerState }) {
 }
 
 export function TimerScreen() {
+  const router = useRouter();
   const state = useTimerState();
   const guarded = useGuardedTimer();
   const path = useCategoryPath(state.categoryId);
@@ -277,6 +279,15 @@ export function TimerScreen() {
             onReset={guarded.reset}
             className="mt-3 sm:mt-5 short:mt-3"
           />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-2 text-muted-foreground"
+            onClick={() => router.push("/focus/", { scroll: false })}
+          >
+            <Maximize2 aria-hidden="true" />
+            Enter focus mode
+          </Button>
           <p className="sr-only" aria-live="polite">
             {describe(state)}
           </p>
