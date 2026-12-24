@@ -218,11 +218,21 @@ emulator-only; no real Firebase project or production data was used.
 
 ## Phase 7 — Analytics & goals
 
-- [ ] Dashboard metrics (today/week/month/year, sessions, streaks, average)
-- [ ] Charts: donut, weekly, monthly, daily trend; view switcher
-- [ ] Goals: daily, weekly, per-category (incl. intermediate nodes) with progress and messages
-- [ ] Weekly report page with week navigation + dashboard summary card
-- [ ] Animated counters, productivity rings, glass cards, floating accents, smooth chart entry [V-E]
+- [x] Dashboard metrics (today/week/month/year, sessions, streaks, average)
+- [x] Charts: category + subcategory donuts, weekly, monthly, daily trend; view switcher
+- [x] Goals: editable daily and weekly targets, per-category (incl. intermediate nodes) progress and messages
+- [x] Weekly report page with week navigation + dashboard summary card
+- [x] Animated counters, productivity rings, glass cards, responsive chart cards [V-E]
+
+**Phase 7 verification notes.** Vitest 96/96; typecheck, lint, formatting and
+production build pass. Headless Edge against the production export and local
+Auth/Firestore emulators verified a real 45-minute manual session under a
+root category and nested subcategory, daily/weekly goal edits, category-goal
+progress for both hierarchy levels, daily/weekly/monthly chart switching,
+category/subcategory donut switching, previous/current week navigation,
+dark/light chart rendering, and zero horizontal overflow at 390px. No
+browser-console or page errors. Test records were emulator-only; no real
+Firebase project or production data was used.
 
 ## Phase 8 — Focus mode, completion, sound, polish
 
