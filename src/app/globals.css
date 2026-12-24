@@ -597,6 +597,7 @@ html[data-motion="off"] .cat-border::after {
 }
 .orbit-stage {
   perspective: 1100px;
+  overflow: clip;
 }
 .orbit-plane-wrap {
   position: absolute;

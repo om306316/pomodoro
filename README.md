@@ -6,8 +6,11 @@ focus heatmap, honest analytics, goals, a weekly report, a daily journal and an
 ambient focus mode — built with Next.js, Tailwind CSS, shadcn/ui, Motion,
 Recharts, React Three Fiber and Firebase.
 
-> **Status:** under active, phase-by-phase development. See
-> [docs/TASKS.md](docs/TASKS.md) for what is done and what is pending.
+> **Status:** Phases 1–10 and the visual verification phase are implemented.
+> Local emulator-backed E2E tests pass; the Firestore rules suite could not run
+> locally because Java is unavailable. GitHub Actions has not run for this
+> revision, and production deployment awaits Firebase project setup. See
+> [docs/TASKS.md](docs/TASKS.md) for verification details.
 
 ## Documentation
 
@@ -17,17 +20,18 @@ Recharts, React Three Fiber and Firebase.
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md)     | Firestore schema, queries, security model                   |
 | [docs/DECISIONS.md](docs/DECISIONS.md)       | Decision log (including where the brief was ambiguous)      |
 | [docs/TASKS.md](docs/TASKS.md)               | Completed and pending tasks per phase                       |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)     | Firebase setup, CI and gated deployment                     |
 
 ## Requirements
 
-- Node.js 22.12+ (CI uses Node 26 LTS, see `.nvmrc`)
+- Node.js 22.12+ (CI uses Node 22 LTS; local `.nvmrc` selects Node 26)
 - npm 10+
-- A JDK (25 recommended) only for the Firebase emulators (rules tests, local emulator mode)
+- Java 21+ only for Firebase emulators, rules tests and E2E tests
 
 ## Getting started
 
 ```bash
-npm install
+npm ci
 npm run dev          # http://localhost:3000
 ```
 
@@ -72,6 +76,9 @@ with real data. If Java is not on your `PATH`, set `JAVA_HOME`; the scripts add
 | `npm run typecheck`          | `tsc --noEmit`                                                                                  |
 | `npm test`                   | Unit and component tests (Vitest + React Testing Library)                                       |
 | `npm run test:rules`         | Firestore security-rules tests inside the Firestore emulator (needs a JDK)                      |
+| `npm run test:e2e`           | Playwright against the production export and Firebase emulators (build + Java 21+)              |
 | `npm run emulators`          | Local Auth + Firestore emulators with persisted test data                                       |
+| `npm run preview`            | Firebase Hosting emulator serving the built `out/` export                                       |
 | `npm run format`             | Prettier                                                                                        |
+| `npm run format:check`       | Check formatting without modifying files                                                        |
 | `npm run lockfile:normalize` | Rewrite private-mirror URLs in `package-lock.json` to the public registry (see DECISIONS D-004) |

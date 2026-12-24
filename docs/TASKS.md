@@ -268,8 +268,8 @@ persistence and removal; ambient-ocean preview; optional notification
 permission and goal/streak controls; the static-gradient switch; and Reduced
 motion in Focus Mode (0 additional background frames over 2 seconds). No page
 errors were observed. All test users and settings were emulator-only. The
-Firestore rules were unchanged and were not rerun in this phase; Phase 10 still
-owns the committed Playwright configuration, end-to-end suite and CI wiring.
+dedicated rules suite and committed Playwright/CI setup are recorded under
+Phase 10 below.
 
 ## Phase 9 — Settings, journal, export, extras
 
@@ -287,21 +287,54 @@ records. The unit suite verifies populated CSV ordering, quoting and formula
 neutralization. At 390×844, the Journal has no horizontal overflow. With no
 sessions recorded, dashboard insights show the explicit no-data state and no
 sample metrics; the browser run reported no page or console errors. All test
-data was emulator-only. The dedicated rules suite and committed E2E/CI setup
-remain Phase 10 work.
+data was emulator-only. The dedicated rules suite and committed Playwright/CI
+setup are implemented and recorded under Phase 10 below.
 
 ## Phase 10 — Testing, performance, deployment
 
-- [ ] Firestore rules tests in CI
-- [ ] Playwright end-to-end tests against emulators
-- [ ] Performance pass (bundle, lazy loading, 3D budget)
-- [ ] GitHub Actions CI + deploy to Firebase on `main`
-- [ ] Deployment guide
+- [x] Firestore rules test job configured in CI (Java 21)
+- [x] Playwright end-to-end tests against emulators
+- [x] Performance pass (bundle, lazy loading, 3D budget)
+- [x] GitHub Actions CI + gated Firebase deployment workflow for `main`
+- [x] Deployment guide
+
+**Phase 10 verification notes.** Prettier, ESLint, TypeScript, all 107 unit
+tests and the final optimized static production build pass. The local
+Playwright suite passes 3/3 tests against the production export and local
+Auth/Firestore emulators: journal save/reload, timer start/pause/resume and
+mobile width checks on all 10 signed-in routes at 390 px, with no page errors.
+`npm run test:rules` was attempted locally but could not start because `java`
+is not on this machine's PATH. The workflow explicitly installs Java 21 and
+runs the rules suite; GitHub Actions has not been run for this revision. No
+Firebase project or production credentials were provided, so no deployment
+was attempted. The deploy job skips until the documented project variables
+and Workload Identity Federation secrets are added.
+
+The dashboard's generated HTML references 30 JavaScript files (2.31 MB total,
+uncompressed). `Hourglass3D` remains a separate `React.lazy` import; the
+shared aurora is a single raw-WebGL renderer. In a 15-second hardware-WebGL
+timer run at 1440×900, the aurora held 29.97 fps at high quality, rendering
+648×405 with 140 particles; frame-issue CPU time was 0.10–0.13 ms and there
+were no quality downgrades.
 
 ## Phase F — Visual verification & optimization [V-F]
 
-- [ ] Rendering optimization (instancing, DPR caps, adaptive quality, frameloop on demand)
-- [ ] Responsiveness and mobile check
-- [ ] Reduced-motion and fallback rendering check
-- [ ] Hardware vs software WebGL verification, recording/frame sequence of the hourglass
-- [ ] Regression check of all existing features
+- [x] Rendering optimization (instancing, DPR caps, adaptive quality, frameloop on demand)
+- [x] Responsiveness and mobile check
+- [x] Reduced-motion and fallback rendering check
+- [x] Hardware vs software WebGL verification, recording/frame sequence of the hourglass
+- [x] Regression check of all existing features
+
+**Phase F verification notes.** The final mobile route sweep covered Dashboard,
+Timer, Focus Mode, Categories, Heatmap, Analytics, Weekly Report, Session
+History, Journal and Settings at 390×844; all stayed within the viewport and
+reported no page errors. The sweep found a 10 px Timer overflow from the tilted
+orbital planes; `.orbit-stage { overflow: clip }` fixes it, and the E2E test
+guards against recurrence. Edge reported hardware WebGL 2 on the Qualcomm
+Adreno X1-85; forced SwiftShader reported software WebGL 2 and selected the
+SVG hourglass fallback. Reduced motion selected the still background mode
+with no continuing animation frames. The recorded timer/aurora clip and 2D
+fallback screenshot are `files/phase10/focusflow-timer-aurora.webm` and
+`files/phase10/timer-2d-fallback.png` in the session files. Earlier focused
+checks in Phases A and 8 cover the 12-minute sustained run, dark/light themes,
+Focus Mode transitions, hidden-tab pause, and contrast.

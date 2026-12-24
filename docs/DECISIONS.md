@@ -23,11 +23,12 @@ exactly (`next@16.5.2`, `radix-ui@1.8.4`, ...) for reproducible builds.
 disabled because the Next.js docs state they are not supported with static
 export.
 
-### D-003 Node.js 26 LTS
+### D-003 Node.js compatibility and CI baseline
 
-Node 26 ("Lithium") is the Active LTS line; local development uses 26.x and CI
-pins Node 26 via `.nvmrc`. `engines.node` is `>=22.12` because Next 16 needs
-`>=20.9` and the Firebase emulators/CLI need a current LTS.
+The local toolchain uses Node 26 via `.nvmrc`; the production build, lint,
+typecheck and tests were verified on that version. `engines.node` is `>=22.12`.
+GitHub Actions pins Node 22 LTS to keep CI on a supported LTS line while still
+meeting the Next.js 16 and Firebase CLI requirements.
 
 ### D-004 Lockfile normalization
 
@@ -403,3 +404,18 @@ resets the count.
   against spreadsheet-formula injection; no export is uploaded elsewhere.
 - Dashboard insights derive only from `dailySummaries` and category totals.
   Empty history produces an explicit no-data message, never example activity.
+
+### D-032 Emulator CI, deployment identity and mobile orbit clipping
+
+- CI runs on Node 22 and Java 21. Playwright serves the built static export with
+  the Auth, Firestore and Hosting emulators; the emulator-only sign-in helper
+  is compiled only when `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true`.
+- Firebase deploy is gated on the `main` branch after all checks. It builds
+  with the production Web app config and uses Google Workload Identity
+  Federation to deploy Hosting, Firestore rules and indexes. Missing project
+  variables or identity secrets skip deployment; no service-account JSON key
+  is stored in GitHub.
+- The orbital timer's tilted decorative planes are clipped to their square
+  scene stage. Their transformed bounds had added 10 px of horizontal overflow
+  at a 390 px viewport; clipping the decorative layer preserves the page
+  layout and keeps the timer controls usable.

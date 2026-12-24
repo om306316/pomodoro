@@ -66,11 +66,12 @@ flowchart LR
 ## 3. Folder structure
 
 ```
+playwright.config.ts         Playwright runner (starts emulators unless external URL is set)
 .github/workflows/ci.yml     CI + deploy pipeline
 docs/                        Architecture, data model, decisions, deployment, tasks
-e2e/                         Playwright end-to-end tests (run against emulators)
 public/                      Static assets (icons, manifest)
 scripts/                     Repo tooling (lockfile normalizer, ...)
+tests/e2e/                   Playwright application flows (Auth/Firestore emulator)
 tests/rules/                 Firestore security-rules tests (emulator)
 firebase.json                Hosting + emulator configuration
 firestore.rules              Security rules
