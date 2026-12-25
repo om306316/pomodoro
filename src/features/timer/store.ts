@@ -49,7 +49,14 @@ export class TimerStore {
   private readonly eventListeners = new Set<TimerEventListener>();
   private env: TimerEnv;
 
-  constructor(uid: string, env: TimerEnv) {
+  constructor(
+    uid: string,
+    env: TimerEnv,
+    private readonly reconcile?: (
+      state: TimerState,
+      ctx: TimerContext,
+    ) => Promise<TimerState>,
+  ) {
     this.key = timerStorageKey(uid);
     this.lockName = `focusflow-timer-${uid}`;
     this.env = env;
@@ -88,20 +95,25 @@ export class TimerStore {
   }
 
   /** Applies a transition to the latest persisted state under a cross-tab lock. */
-  dispatch(
+  async dispatch(
     transition: (state: TimerState, ctx: TimerContext) => Transition,
   ): Promise<TimerEvent[]> {
-    const run = () => {
+    const run = async () => {
       const stored = this.read();
-      const base = stored && stored.rev >= this.state.rev ? stored : this.state;
+      const current = stored && stored.rev >= this.state.rev ? stored : this.state;
       const ctx: TimerContext = {
         config: this.env.config,
         snapshotCategory: this.env.snapshotCategory,
         now: Date.now(),
         newId: randomId,
       };
+      // Replay notification taps under the same lock, before a stale deadline can complete.
+      const base =
+        this.reconcile && current.status !== "idle"
+          ? await this.reconcile(current, ctx)
+          : current;
       const { state, events } = transition(base, ctx);
-      if (state !== base) this.write(state);
+      if (state !== current) this.write(state);
       this.set(state);
       if (events.length > 0) {
         for (const listener of this.eventListeners) listener(events, base, state);
@@ -109,8 +121,8 @@ export class TimerStore {
       return events;
     };
     const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
-    if (locks?.request) return locks.request(this.lockName, run);
-    return Promise.resolve(run());
+    if (locks?.request) return await locks.request(this.lockName, run);
+    return run();
   }
 
   private set(next: TimerState) {

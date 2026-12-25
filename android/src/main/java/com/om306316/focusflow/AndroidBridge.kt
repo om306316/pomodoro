@@ -44,6 +44,11 @@ internal class AndroidBridge(
     private var mainPort: JavaScriptReplyProxy? = null
 
     @SuppressLint("RequiresFeature")
+    fun timerChanged() {
+        mainPort?.postMessage("""{"timerChanged":true}""")
+    }
+
+    @SuppressLint("RequiresFeature")
     fun openTimer(): Boolean {
         val port = mainPort ?: return false
         port.postMessage("""{"openTimer":true}""")
@@ -136,6 +141,7 @@ internal class AndroidBridge(
             "timer" -> {
                 if (timer.sync(data)) reply.send() else reply.send(error = "Invalid timer state.")
             }
+            "timerActions" -> reply.send(timer.pendingActions(data.optString("key")))
             "clearTimer" -> {
                 timer.clear()
                 reply.send()

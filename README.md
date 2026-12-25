@@ -404,11 +404,20 @@ Focus Mode hides the bars until you exit; swipe from an edge to reveal them
 temporarily.
 
 On the Timer screen, tap **Enable alerts** and allow Android notifications.
-Start a timer and press Home, switch apps or lock the screen to see a silent
-countdown. Tap it to return to Timer. Returning to the app, pausing or resetting
-removes the running notification. To turn alerts off, use **Settings →
-Notifications**. Android's notification channel and lock screen settings still
-apply.
+Start a timer and press Home, switch apps or lock the screen to see the phase
+and a live countdown. When a category is selected, its name appears with the
+timer, including during breaks. The category stays private when Android hides
+sensitive lock-screen content. Expand the notification to see the category
+path, a larger clock and a full-width **Pause** button. Tap **Pause** to freeze
+the countdown or **Resume** to continue. Both actions work without
+opening the app. Tap the notification body to return to Timer. Returning to the
+app, resetting or finishing the phase removes the timer notification. To turn
+alerts off, use **Settings → Notifications**.
+
+The **Running timer** channel is silent by default. To change its placement on
+Android 8+, long-press the notification, open its settings and choose **Default**
+or **Alerting** instead of **Silent** if available. Android controls grouping
+and lock screen visibility; the countdown does not play a sound on each tick.
 
 Long-press the home screen, choose **Widgets → FocusFlow timer** and drag it
 into place. Resize it horizontally for a larger clock. The widget works without

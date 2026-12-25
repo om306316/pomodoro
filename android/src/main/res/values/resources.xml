@@ -12,13 +12,16 @@
     <string name="timer_long">Long break</string>
     <string name="timer_custom">Custom focus</string>
     <string name="timer_running">%1$s running</string>
-    <string name="timer_remaining">Time left · Tap to open timer</string>
+    <string name="timer_on_hold">%1$s paused</string>
+    <string name="timer_pause">Pause</string>
+    <string name="timer_resume">Resume</string>
     <string name="timer_focus_done">Focus session complete</string>
     <string name="timer_break_done">Break complete</string>
     <string name="timer_open">Open timer</string>
     <string name="timer_ready">Ready</string>
     <string name="timer_paused">Paused</string>
     <string name="timer_left">Time left</string>
+    <string name="timer_category">%1$s \u00B7 %2$s</string>
     <string name="timer_done">Complete</string>
 
     <color name="background">#0B0D12</color>

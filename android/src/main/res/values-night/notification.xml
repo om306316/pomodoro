@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="timer_control_fill">#352953</color>
+    <color name="timer_control_outline">#A78BFA</color>
+    <color name="timer_control_label">#E4D9FF</color>
+</resources>

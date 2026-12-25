@@ -16,6 +16,7 @@ import java.util.Locale
 class TimerWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
+            TimerSurfaces.PAUSE, TimerSurfaces.RESUME -> TimerSurfaces(context).control(intent)
             TimerSurfaces.EXPIRE, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_MY_PACKAGE_REPLACED, AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED ->
                 TimerSurfaces(context).refresh()

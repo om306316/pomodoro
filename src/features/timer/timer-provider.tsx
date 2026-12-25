@@ -23,7 +23,7 @@ import { recordTimerSession } from "@/features/sessions/repository";
 import { isAndroid } from "@/lib/android";
 import { formatDuration } from "@/lib/format";
 import { requireFirebase } from "@/lib/firebase/client";
-import { syncAndroidTimer } from "./android-timer";
+import { createAndroidTimer } from "./android-timer";
 import { useTimerNow } from "./clock";
 import * as engine from "./engine";
 import { PHASE_LABEL, formatClock } from "./format";
@@ -87,13 +87,16 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     [byId],
   );
 
-  const [store] = useState(() => new TimerStore(user.uid, { config, snapshotCategory }));
+  const [android] = useState(() =>
+    isAndroid ? createAndroidTimer(user.uid) : undefined,
+  );
+  const [store] = useState(
+    () => new TimerStore(user.uid, { config, snapshotCategory }, android?.reconcile),
+  );
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
 
   const alerts = settingsLoading ? undefined : settings.notifications.browser;
-  useEffect(() => {
-    if (isAndroid) return syncAndroidTimer(store, alerts);
-  }, [store, alerts]);
+  useEffect(() => android?.connect(store, alerts, byId), [android, store, alerts, byId]);
 
   useEffect(() => {
     store.setEnv({ config, snapshotCategory });

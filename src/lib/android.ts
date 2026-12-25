@@ -3,12 +3,17 @@ import type { TimerPhase, TimerStatus } from "@/features/timer/engine";
 
 export const isAndroid = process.env.NEXT_PUBLIC_ANDROID === "true";
 export const OPEN_TIMER_EVENT = "focusflow:open-timer";
+export const TIMER_CHANGED_EVENT = "focusflow:timer-changed";
 
 type Request =
   | { action: "signIn" | "signOut" | "clearTimer" | "notificationSettings" }
   | { action: "permission" | "requestPermission"; running?: boolean }
+  | { action: "timerActions"; key: string }
   | {
       action: "timer";
+      key: string;
+      segment: number;
+      categoryNames?: string[];
       phase: TimerPhase | "custom";
       status: TimerStatus;
       timeMs: number;
@@ -36,6 +41,7 @@ type Insets = Record<"top" | "right" | "bottom" | "left", number>;
 type Response =
   | { id: number; value: string; error?: string }
   | { insets: Insets }
+  | { timerChanged: true }
   | { openTimer: true };
 
 let safeArea: Insets | undefined;
@@ -78,6 +84,10 @@ export function androidRequest(request: Request): Promise<string> {
     const id = ++nextId;
     port.onmessage = (event) => {
       const response: Response = JSON.parse(event.data);
+      if ("timerChanged" in response) {
+        window.dispatchEvent(new Event(TIMER_CHANGED_EVENT));
+        return;
+      }
       if ("openTimer" in response) {
         window.dispatchEvent(new Event(OPEN_TIMER_EVENT));
         return;

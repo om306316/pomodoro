@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="40dp"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/notification_phase"
+            style="@style/TimerNotificationText.Phase"
+            android:layout_height="20dp" />
+
+        <TextView
+            android:id="@+id/notification_status"
+            style="@style/TimerNotificationText"
+            android:layout_height="20dp"
+            android:ellipsize="end"
+            android:text="@string/timer_left" />
+    </LinearLayout>
+
+    <Chronometer
+        android:id="@+id/notification_countdown"
+        style="@style/TimerNotificationText.Clock.Compact" />
+
+    <TextView
+        android:id="@+id/notification_frozen"
+        style="@style/TimerNotificationText.Clock.Compact"
+        android:visibility="gone" />
+</LinearLayout>

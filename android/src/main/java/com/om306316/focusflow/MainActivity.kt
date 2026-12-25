@@ -3,6 +3,7 @@ package com.om306316.focusflow
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.ValueCallback
@@ -32,6 +33,9 @@ class MainActivity : ComponentActivity() {
     private var webView: WebView? = null
     private lateinit var bridge: AndroidBridge
     private val timer by lazy { TimerSurfaces(applicationContext) }
+    private val onTimerAction = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+        if (key == "actions" && prefs.contains(key)) bridge.timerChanged()
+    }
     private var audioResult: ValueCallback<Array<Uri>>? = null
     private val chooseAudio = registerForActivityResult(GetContent()) { uri ->
         audioResult?.onReceiveValue(uri?.let { arrayOf(it) })
@@ -68,6 +72,7 @@ class MainActivity : ComponentActivity() {
             WindowInsetsCompat.CONSUMED
         }
         view.setBackgroundColor(getColor(R.color.background))
+        timer.observeActions(onTimerAction)
         view.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -119,6 +124,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        timer.stopObserving(onTimerAction)
         audioResult?.onReceiveValue(null)
         (webView?.parent as? FrameLayout)?.removeAllViews()
         webView?.destroy()
