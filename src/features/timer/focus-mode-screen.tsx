@@ -1,6 +1,6 @@
 "use client";
 
-import { Expand, Minimize2, Shrink } from "lucide-react";
+import { Expand, Minimize2 } from "lucide-react";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
@@ -146,24 +146,18 @@ export function FocusModeScreen() {
         </p>
         <p className={`${pill} hidden sm:inline-block sm:max-w-[40vw]`}>{status}</p>
         <div className="flex items-center justify-end gap-2">
-          {canFullscreen && (
+          {/* Only offered while windowed: in fullscreen, Exit focus mode leaves both. */}
+          {canFullscreen && !fullscreen.active && (
             <Button
               variant="ghost"
               size="sm"
               className="border border-brand/45 bg-background/95 shadow-sm backdrop-blur-md hover:bg-background/95 [&_svg]:text-brand"
               onClick={toggleFullscreen}
               aria-keyshortcuts="F"
-              title={fullscreen.active ? "Exit fullscreen (F)" : "Fullscreen (F)"}
-              data-fullscreen={fullscreen.active}
+              title="Fullscreen (F)"
             >
-              {fullscreen.active ? (
-                <Shrink aria-hidden="true" />
-              ) : (
-                <Expand aria-hidden="true" />
-              )}
-              <span className="max-lg:sr-only">
-                {fullscreen.active ? "Exit fullscreen" : "Fullscreen"}
-              </span>
+              <Expand aria-hidden="true" />
+              <span className="max-lg:sr-only">Fullscreen</span>
             </Button>
           )}
           <Button

@@ -82,3 +82,15 @@ that is not installed when the app is built against a real Firebase project.
 If Auth and Firestore emulators are already running and Hosting is started
 separately, set `PLAYWRIGHT_BASE_URL` to that Hosting URL; Playwright then uses
 the external server instead of starting another emulator suite.
+
+## Android app link
+
+`public/.well-known/assetlinks.json` associates the site with the Android app
+`com.om306316.focusflow` and its release signing certificate (SHA-256
+fingerprint only; no APK or signing files are in this repository). Next.js
+copies it into `out/`, and `firebase.json` keeps `.well-known` out of the
+Hosting ignore list (other dotfiles stay ignored) and serves the file as
+`application/json`. After a Hosting deploy, check that
+`https://<your-site>/.well-known/assetlinks.json` returns HTTP 200 with that
+content type and no redirect. If you change the signing key, update the
+fingerprint and redeploy Hosting.

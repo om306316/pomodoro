@@ -468,3 +468,33 @@ navigation; desktop 1440×900 and phone 390×844:
   of cold driver shader compilation; repeat visits cost about 50 ms and 26 ms.
 - **Evidence:** before/after frame strips and the probe output are in the
   session evidence folder.
+
+## Post-launch — one persistent hourglass, single exit, Android app link
+
+- [x] The Timer and Focus Mode share one prepared 3D hourglass; it is moved, not rebuilt, and draws nothing while no view shows it (D-043)
+- [x] The 3D scene builds one task after its WebGL context, halving the worst first-visit stall (D-043)
+- [x] In fullscreen, Focus Mode's header has a single "Exit focus mode" button, which leaves fullscreen too (D-034)
+- [x] Hosting serves `/.well-known/assetlinks.json` for the Android app `com.om306316.focusflow`
+- [x] E2E: the same canvas comes back in Focus Mode and on a return visit, and nothing draws while parked (the test fails without the host)
+
+**Verification notes.** Production build against the emulators, hardware
+Edge, destination-only probe (the page after the click, the wrapper's
+painted state and effective visibility, and gaps between animation frames),
+desktop 1440×900 and phone 390×844 with a running timer and real fullscreen:
+
+- **Empty ring:** on repeat Timer visits and Timer ↔ Focus Mode it went from
+  0.67–0.91 s to 0 on both layouts.
+- **Largest frame gap, same transitions:** desktop 267–425 ms → 40–134 ms;
+  phone 290–501 ms → 54–110 ms.
+- **First Timer visit, brand-new profile:** desktop empty ring 2.25 → 1.0 s and
+  largest gap 1783 → 380 ms; phone 2.53 → 1.62 s and 2021 → 609 ms.
+- **Other routes:** Analytics, Heatmap, Weekly Report, History, Journal,
+  Categories, Dashboard and back/forward stayed fully opaque, with no SVG
+  frames and at most one 3D canvas. Rapid navigation ending on the Timer
+  showed the painted scene and the running session. No page errors.
+- **Modes:** reduced motion keeps the shared canvas on demand; 2D, motion off
+  and a lost context show the SVG at once; a theme change while parked is
+  correct on the first frame back.
+- **Fullscreen header:** one tab stop in fullscreen (Exit focus mode), which
+  returns to the Timer, leaves fullscreen, and keeps a running or paused
+  session as it was. Windowed still offers Fullscreen and Exit.

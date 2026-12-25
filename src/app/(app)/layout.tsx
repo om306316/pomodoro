@@ -9,7 +9,7 @@ import { EmulatorBadge } from "@/features/auth/emulator-badge";
 import { UserMenu } from "@/features/auth/user-menu";
 import { CategoriesProvider } from "@/features/categories/categories-provider";
 import { AmbientAudioRuntime } from "@/features/audio/ambient-runtime";
-import { Hourglass3DPreload } from "@/features/hourglass/hourglass";
+import { Hourglass3DPreload, HourglassHost } from "@/features/hourglass/hourglass";
 import { ProductivityNotifications } from "@/features/notifications/productivity-notifications";
 import { SettingsProvider } from "@/features/settings/settings-provider";
 import { SummariesProvider } from "@/features/stats/summaries-provider";
@@ -27,32 +27,34 @@ export default function AuthenticatedLayout({ children }: { children: ReactNode 
                 <AmbientAudioRuntime />
                 <ProductivityNotifications />
                 <Hourglass3DPreload />
-                <AppShell
-                  banner={<EmulatorBadge />}
-                  floating={<MiniTimer />}
-                  sidebarFooter={(collapsed) => (
-                    <div
-                      className={
-                        collapsed
-                          ? "flex flex-col items-center gap-1"
-                          : "flex items-center gap-1"
-                      }
-                    >
-                      <div className="min-w-0 flex-1">
-                        <UserMenu collapsed={collapsed} />
+                <HourglassHost>
+                  <AppShell
+                    banner={<EmulatorBadge />}
+                    floating={<MiniTimer />}
+                    sidebarFooter={(collapsed) => (
+                      <div
+                        className={
+                          collapsed
+                            ? "flex flex-col items-center gap-1"
+                            : "flex items-center gap-1"
+                        }
+                      >
+                        <div className="min-w-0 flex-1">
+                          <UserMenu collapsed={collapsed} />
+                        </div>
+                        <ThemeToggle align="start" />
                       </div>
-                      <ThemeToggle align="start" />
-                    </div>
-                  )}
-                  mobileEnd={
-                    <>
-                      <ThemeToggle />
-                      <UserMenu compact />
-                    </>
-                  }
-                >
-                  {children}
-                </AppShell>
+                    )}
+                    mobileEnd={
+                      <>
+                        <ThemeToggle />
+                        <UserMenu compact />
+                      </>
+                    }
+                  >
+                    {children}
+                  </AppShell>
+                </HourglassHost>
               </TimerProvider>
             </CategoriesProvider>
           </SummariesProvider>

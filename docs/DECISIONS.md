@@ -449,14 +449,17 @@ were cut off) and that the Focus Mode entry was hard to find.
 
 Users asked for an F11-style fullscreen inside Focus Mode.
 
-- A **Fullscreen / Exit fullscreen** button sits in the Focus Mode header next
-  to **Exit focus mode** (icon only below `lg`, with its accessible name and a
-  `Fullscreen (F)` tooltip). **F** toggles it; Focus Mode has no other letter
-  shortcuts, and the Timer page shortcuts do not apply there.
+- A **Fullscreen** button sits in the Focus Mode header next to **Exit focus
+  mode** while the page is windowed (icon only below `lg`, with its accessible
+  name and a `Fullscreen (F)` tooltip). In fullscreen it is not rendered at
+  all (no second exit button, icon, tooltip or tab stop): users found two exits
+  redundant, and **Exit focus mode** already leaves both. **F** toggles
+  fullscreen either way; Focus Mode has no other letter shortcuts, and the
+  Timer page shortcuts do not apply there.
 - It uses the Fullscreen API on `document.documentElement` from the click, so
   the whole page (aurora included) fills the screen. State comes from
   `fullscreenchange` (`useFullscreen`), so Esc or the browser's own exit
-  updates the button.
+  brings the button back.
 - Esc while fullscreen only leaves fullscreen. The browser consumes that key;
   a 600 ms guard covers browsers that also deliver it to the page. Esc outside
   fullscreen still exits Focus Mode.
@@ -635,3 +638,36 @@ now has a focused regression test or browser check.
   driver's cold shader compile.
 - The heatmap's 365 day cells pop in with one CSS keyframe instead of a JS
   animation each.
+
+### D-043 One persistent 3D hourglass per signed-in session
+
+- The Timer and Focus Mode share one 3D hourglass. `HourglassHost` (in the
+  signed-in layout) owns the R3F canvas in a fixed container element that is
+  moved into whichever view's slot is showing. Navigating no longer throws
+  away the WebGL context, compiled shaders and studio environment; before,
+  every visit rebuilt them and the ring stood empty for 0.67–0.91 s.
+- While no slot is showing, the container is detached from the page and the
+  frame loop is `never`: it draws nothing and uses no GPU time. One idle
+  WebGL context stays allocated for the rest of the signed-in session.
+- On every move a layout effect sizes the canvas to its new slot and draws
+  one frame synchronously, so the hourglass is already in place on the
+  first painted frame; the sand snaps to the current level instead of
+  animating from where it was parked.
+- The scene graph mounts one task after the context is created rather than in
+  the same task. In an interleaved A/B in hardware Edge the worst long task
+  on a first visit dropped from 633–1146 ms to 342–610 ms in a brand-new
+  profile and from 158–189 ms to 63–109 ms in a returning one, with the same
+  time to first paint.
+- The 2D setting, motion off, a lost WebGL context or a failed load release
+  the scene and show the SVG at once; the next 3D visit builds a fresh one,
+  which Focus Mode then shares.
+- Remaining limit: the first Timer visit of a signed-in session still has to
+  create the context and compile shaders, and Chrome's synchronous
+  drawing-buffer checks wait on a GPU process that is busy rastering the new
+  page. That costs about 1 s on desktop and 1.6 s on a phone layout in a
+  brand-new profile, much less once the browser's shader cache is warm. A
+  worker `OffscreenCanvas` warm-up was tried and rejected: it stalled the page
+  for 210–230 ms itself.
+- The sound unlock creates an `AudioContext` on the first click or key press
+  (150–530 ms on Windows). It is left as is because moving it risks breaking
+  audio unlocking on Safari and iOS.

@@ -87,7 +87,7 @@ function usePointer(enabled: boolean) {
 }
 
 function Hourglass({ read, light }: { read: () => HourglassFrame; light: boolean }) {
-  const { ambientMotion } = useSceneQuality();
+  const { ambientMotion, active } = useSceneQuality();
   const outer = useRef<THREE.Group>(null);
   const inner = useRef<THREE.Group>(null);
   const stream = useRef<THREE.Mesh>(null);
@@ -179,6 +179,13 @@ function Hourglass({ read, light }: { read: () => HourglassFrame; light: boolean
     px: 0,
     py: 0,
   });
+  // Parked: whatever happened meanwhile, the next view starts from the current
+  // sand level (as a fresh scene would) instead of easing or flipping to it.
+  useEffect(() => {
+    if (active) return;
+    anim.current.display = -1;
+    anim.current.flip = -1;
+  }, [active]);
 
   useFrame((state, delta) => {
     const topMaterial = topMesh.current?.material;
@@ -542,13 +549,14 @@ function Glass({
 /** Keeps the scene current when the canvas renders on demand (reduced motion). */
 function DemandTicker({ version, running }: { version: unknown; running: boolean }) {
   const invalidate = useThree((s) => s.invalidate);
-  const { live } = useSceneQuality();
+  const { live, active } = useSceneQuality();
   useEffect(() => {
+    if (!active) return;
     invalidate();
     if (live || !running) return;
     const id = window.setInterval(() => invalidate(), 1000);
     return () => window.clearInterval(id);
-  }, [invalidate, live, running, version]);
+  }, [active, invalidate, live, running, version]);
   return null;
 }
 
@@ -592,8 +600,13 @@ export interface Hourglass3DProps {
   /** Ambient motion allowed (float, spin, parallax, flip, falling grains). */
   ambient: boolean;
   light: boolean;
+  /** False while the scene is parked off the page (see HourglassHost). */
+  active?: boolean;
+  /** Changes whenever the scene is moved to another place on the page. */
+  placement?: number;
   className?: string;
   label?: string;
+  onFailure?: () => void;
 }
 
 /** The signature 3D hourglass. Lazy loaded; it only reads timer progress. */
@@ -604,8 +617,11 @@ export default function Hourglass3D({
   running,
   ambient,
   light,
+  active,
+  placement,
   className,
   label,
+  onFailure,
 }: Hourglass3DProps) {
   return (
     <SceneCanvas
@@ -613,6 +629,9 @@ export default function Hourglass3D({
       className={className}
       label={label}
       animate={ambient}
+      active={active}
+      placement={placement}
+      onFailure={onFailure}
       maxFps={running ? 60 : 30}
       camera={{ position: [0, 0.35, 6.9], fov: 30 }}
     >

@@ -41,8 +41,10 @@ from your own recorded sessions; the app never shows sample or invented data.
   refresh or browser restart, and recovers after the computer sleeps. Several
   open tabs stay in sync, and a phase is recorded only once.
 - An orbital progress ring with minute marks around a **3D hourglass** (React
-  Three Fiber) whose sand drains with the session. Devices without WebGL, or
-  with a struggling GPU, get a lightweight SVG hourglass instead.
+  Three Fiber) whose sand drains with the session. The Timer and Focus Mode
+  share one prepared scene, so it is already in place when you switch.
+  Devices without WebGL, or with a struggling GPU, get a lightweight SVG
+  hourglass instead.
 - A small **running cat** on a track below the controls moves with real
   elapsed time. When you pause, it sits down right where it stopped, and it
   lies down at the finish line when a session completes naturally. Skipped
@@ -57,7 +59,9 @@ from your own recorded sessions; the app never shows sample or invented data.
 - A distraction-free, full-screen view with a large timer, the current
   category, the hourglass, the cat and minimal controls.
 - Clicking **Focus mode** opens it in browser fullscreen in the same click.
-  **F** toggles fullscreen and **Esc** leaves it; leaving Focus Mode never
+  In fullscreen the only header button is **Exit focus mode**, which leaves
+  both. **F** toggles fullscreen, **Esc** leaves only fullscreen, and a
+  **Fullscreen** button appears while windowed. Leaving Focus Mode never
   changes the timer.
 - Optional ambient soundscapes (rain, fireplace, forest, white noise, ocean),
   synthesized locally with adjustable volume.
@@ -373,6 +377,9 @@ npx firebase-tools deploy --only hosting,firestore:rules,firestore:indexes --pro
   missing.
 - The deploy uses short-lived federated credentials; no service-account key
   is stored in GitHub.
+
+Hosting also serves `/.well-known/assetlinks.json`, which links the site to
+the FocusFlow Android app.
 
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) is the full step-by-step guide.
 
