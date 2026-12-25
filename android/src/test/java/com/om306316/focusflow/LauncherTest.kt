@@ -144,7 +144,7 @@ class LauncherTest {
         Robolectric.buildActivity(MainActivity::class.java, launch).use { controller ->
             controller.setup()
             val view = MessageBridge.view
-            assertEquals("$APP_ORIGIN/", shadowOf(view).lastLoadedUrl)
+            assertEquals("$APP_ORIGIN/dashboard/", shadowOf(view).lastLoadedUrl)
             assertNull(shadowOf(app).nextStartedActivity)
             val client = view.webViewClient
             assertTrue(client.shouldOverrideUrlLoading(view, Request("https://pomodoro-23910.web.app/")))
@@ -153,7 +153,14 @@ class LauncherTest {
                 assertFalse(client.shouldOverrideUrlLoading(view, request))
                 val response = requireNotNull(client.shouldInterceptRequest(view, request))
                 assertEquals("text/html", response.mimeType)
-                assertTrue(response.data.bufferedReader().use { it.readText() }.contains("/_next/static/"))
+                val html = response.data.bufferedReader().use { it.readText() }
+                assertTrue(html.contains("/_next/static/"))
+                if (path == "/dashboard/" || path == "/timer/") {
+                    assertTrue(html.contains("aria-label=\"Loading FocusFlow\""))
+                    assertFalse(html.contains("Checking session"))
+                    assertFalse(html.contains("Continue with Google"))
+                    assertFalse(html.contains("Open FocusFlow"))
+                }
             }
             val segment = Request("$APP_ORIGIN/timer/index.txt?_rsc=abc")
             assertNotNull(client.shouldInterceptRequest(view, segment)?.data)

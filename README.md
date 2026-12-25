@@ -392,8 +392,11 @@ and open it, allowing installation from that source if prompted.
 
 Android Credential Manager shows the Google account picker. Firebase Auth
 exchanges the Google ID token in the app, so signing in with the same Google
-account uses the same Firestore data as the website. Sign-in and cloud sync
-need internet. An upgrade from the browser launcher requires signing in again;
+account uses the same Firestore data as the website. On launch, the app waits
+for Firebase to restore your session before showing the dashboard or asking
+you to sign in. Widget and notification taps open the timer instead of the
+dashboard. Sign-in and cloud sync need internet.
+An upgrade from the browser launcher requires signing in again;
 an in-progress browser timer stays in that browser. Android handles fullscreen,
 notifications, audio file selection and saving CSV/JSON files. Website deploys
 do not update installed copies; rebuild the APK to ship new UI changes.

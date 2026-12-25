@@ -103,7 +103,9 @@ class MainActivity : ComponentActivity() {
             if (view.canGoBack()) view.goBack() else finish()
         }
         setContentView(container)
-        view.loadUrl(if (intent.action == TimerSurfaces.OPEN_TIMER) "$APP_ORIGIN/timer/" else "$APP_ORIGIN/")
+        // Both routes wait for Firebase to restore the session before showing sign-in.
+        val path = if (intent.action == TimerSurfaces.OPEN_TIMER) "/timer/" else "/dashboard/"
+        view.loadUrl(APP_ORIGIN + path)
     }
 
     override fun onNewIntent(intent: Intent) {
