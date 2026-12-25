@@ -53,7 +53,7 @@ export function AppShell({
         {floating && (
           // Zero-height sticky anchor: the floating UI stays centered on the
           // content column (not under the sidebar) and above the mobile tab bar.
-          <div className="pointer-events-none sticky bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-40 h-0 md:bottom-6">
+          <div className="pointer-events-none sticky bottom-[calc(var(--safe-bottom)+5rem)] z-40 h-0 md:bottom-6">
             <div className="absolute inset-x-0 bottom-0 flex justify-center px-3">
               {floating}
             </div>

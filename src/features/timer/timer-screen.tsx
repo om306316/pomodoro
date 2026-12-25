@@ -223,7 +223,7 @@ export function TimerScreen() {
           padding, any banner and a slim bottom margin; the negative margin
           reclaims most of the shell's bottom padding) so the whole timer fits
           without scrolling; the ring takes whatever height the other rows leave. */}
-      <div className="grid items-start gap-x-8 gap-y-4 max-lg:gap-y-3 lg:-mb-10 lg:h-[calc(100svh_-_var(--app-banner-h)_-_4rem)] lg:min-h-[30rem] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_minmax(0,1fr)] xl:gap-x-12">
+      <div className="grid items-start gap-x-8 gap-y-4 max-lg:gap-y-3 lg:-mb-10 lg:h-[calc(var(--timer-height)_-_var(--app-banner-h)_-_4rem)] lg:min-h-[30rem] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_minmax(0,1fr)] xl:gap-x-12">
         <div className="flex justify-end max-lg:-mt-4 lg:col-start-2 lg:row-start-1">
           <Button
             variant="ghost"
@@ -265,7 +265,7 @@ export function TimerScreen() {
                 padding keeps it clear of the phase tabs. On phones the height
                 clamp absorbs that padding and the progress cat's row so Start
                 and the cat stay above the tab bar. */}
-            <div className="mt-3 w-full max-w-[clamp(9.5rem,calc(100svh_-_31rem),30rem)] px-5 pt-3.5 sm:mt-6 lg:mt-3 lg:flex lg:min-h-0 lg:max-w-none lg:flex-1 lg:items-center lg:justify-center lg:px-0 lg:pt-4 lg:[container-type:size]">
+            <div className="mt-3 w-full max-w-[clamp(9.5rem,calc(var(--timer-height)_-_31rem),30rem)] px-5 pt-3.5 sm:mt-6 lg:mt-3 lg:flex lg:min-h-0 lg:max-w-none lg:flex-1 lg:items-center lg:justify-center lg:px-0 lg:pt-4 lg:[container-type:size]">
               <div className="w-full lg:size-[min(100cqw,100cqh,30rem)]">
                 <OrbitalTimer state={state}>
                   <TimerHourglass state={state} className="size-full" />

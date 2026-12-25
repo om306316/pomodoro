@@ -1,7 +1,10 @@
+import { useSyncExternalStore } from "react";
+
 export const isAndroid = process.env.NEXT_PUBLIC_ANDROID === "true";
 
 type Request =
   | { action: "signIn" | "signOut" | "permission" | "requestPermission" }
+  | { action: "systemBars"; light: boolean }
   | { action: "fullscreen"; active: boolean }
   | { action: "save"; filename: string; content: string }
   | { action: "notify"; title: string; body?: string; tag?: string };
@@ -19,6 +22,37 @@ declare global {
 
 export class AndroidError extends Error {}
 
+type Insets = Record<"top" | "right" | "bottom" | "left", number>;
+type Response = { id: number; value: string; error?: string } | { insets: Insets };
+
+let safeArea: Insets | undefined;
+const listeners = new Set<() => void>();
+
+function applyInsets(pixels: Insets) {
+  // Android supplies physical pixels. Replace (never add to) WebView's env() insets.
+  const edges = { ...pixels };
+  for (const side of ["top", "right", "bottom", "left"] as const) {
+    edges[side] = Math.ceil(pixels[side] / window.devicePixelRatio);
+    document.documentElement.style.setProperty(`--safe-${side}`, `${edges[side]}px`);
+  }
+  safeArea = edges;
+  listeners.forEach((notify) => notify());
+}
+
+function subscribe(notify: () => void) {
+  listeners.add(notify);
+  return () => listeners.delete(notify);
+}
+
+/** Portaled menus need numeric collision bounds, unlike the CSS layout. */
+export function useAndroidInsets() {
+  return useSyncExternalStore(
+    subscribe,
+    () => safeArea,
+    () => undefined,
+  );
+}
+
 let nextId = 0;
 const pending = new Map<number, (value: string, error?: string) => void>();
 
@@ -30,9 +64,11 @@ export function androidRequest(request: Request): Promise<string> {
 
     const id = ++nextId;
     port.onmessage = (event) => {
-      const response: { id: number; value: string; error?: string } = JSON.parse(
-        event.data,
-      );
+      const response: Response = JSON.parse(event.data);
+      if ("insets" in response) {
+        applyInsets(response.insets);
+        return;
+      }
       pending.get(response.id)?.(response.value, response.error);
     };
     const timeout = window.setTimeout(() => {

@@ -47,7 +47,7 @@ const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
 
 export function Landing({ cta }: { cta: ReactNode }) {
   return (
-    <div className="relative min-h-dvh overflow-hidden">
+    <div className="safe-page relative min-h-dvh overflow-hidden">
       <header className="relative mx-auto flex h-16 max-w-6xl items-center justify-between px-5 md:px-8">
         <div className="aurora-text aurora-brand">
           <Brand />

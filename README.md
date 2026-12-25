@@ -398,6 +398,11 @@ an in-progress browser timer stays in that browser. Android handles fullscreen,
 notifications, audio file selection and saving CSV/JSON files. Website deploys
 do not update installed copies; rebuild the APK to ship new UI changes.
 
+The Android interface extends behind the visible status and navigation bars.
+Controls avoid system icons, cutouts and the keyboard. Entering fullscreen
+Focus Mode hides the bars until you exit; swipe from an edge to reveal them
+temporarily.
+
 To rebuild, set `JAVA_HOME` (JDK 21 or 25) and `ANDROID_HOME` (SDK Platform 36,
 Build Tools 36.0.0) and put Gradle 9.1.0 on `PATH`. Run `npm ci` and sign in
 to the Firebase CLI. In PowerShell at the repo root, download the two SDK

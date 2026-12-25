@@ -9,12 +9,14 @@ import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.core.app.NotificationCompat
+import androidx.core.graphics.Insets
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat.Type
 import androidx.core.view.WindowInsetsControllerCompat
@@ -41,6 +43,36 @@ internal class AndroidBridge(private val activity: ComponentActivity, private va
     private val credentials by lazy { CredentialManager.create(activity) }
     private val notifications = activity.getSystemService(NotificationManager::class.java)
     private val channel = "focusflow-alerts"
+    private var safeArea = Insets.NONE
+    private var insetsPort: JavaScriptReplyProxy? = null
+
+    fun updateInsets(insets: Insets) {
+        if (safeArea == insets) return
+        safeArea = insets
+        sendInsets()
+    }
+
+    // Reuse the trusted main frame's port for rotation, IME and immersive-mode changes.
+    @SuppressLint("RequiresFeature")
+    private fun sendInsets() {
+        val port = insetsPort ?: return
+        val edges = JSONObject().put("top", safeArea.top).put("right", safeArea.right)
+            .put("bottom", safeArea.bottom).put("left", safeArea.left)
+        port.postMessage(JSONObject().put("insets", edges).toString())
+    }
+
+    @Suppress("DEPRECATION")
+    private fun setBarAppearance(light: Boolean) {
+        val window = activity.window
+        val bars = WindowCompat.getInsetsController(window, view)
+        bars.isAppearanceLightStatusBars = light
+        if (Build.VERSION.SDK_INT >= 26) {
+            bars.isAppearanceLightNavigationBars = light
+        } else {
+            // Android 7 only has white navigation buttons, even over a light surface.
+            window.navigationBarColor = if (light) 0x80000000.toInt() else Color.TRANSPARENT
+        }
+    }
 
     private class Reply(val id: Int, val port: JavaScriptReplyProxy) {
         // A reply proxy only exists after MainActivity verifies WEB_MESSAGE_LISTENER support.
@@ -90,6 +122,12 @@ internal class AndroidBridge(private val activity: ComponentActivity, private va
         }
         val reply = Reply(data.optInt("id", -1), port)
         when (data.optString("action")) {
+            "systemBars" -> {
+                setBarAppearance(data.optBoolean("light"))
+                insetsPort = port
+                sendInsets()
+                reply.send()
+            }
             "signIn" -> signIn(reply)
             "signOut" -> activity.lifecycleScope.launch {
                 try {

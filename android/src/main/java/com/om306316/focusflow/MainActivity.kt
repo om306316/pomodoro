@@ -16,6 +16,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts.GetContent
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.enableEdgeToEdge(window)
         val view = WebView(this)
         webView = view
         val bridge = AndroidBridge(this, view)
@@ -49,14 +51,17 @@ class MainActivity : ComponentActivity() {
             setContentView(TextView(this).apply { setText(R.string.update_webview) })
             return
         }
-        WindowCompat.setDecorFitsSystemWindows(window, false)
         val container = FrameLayout(this).apply {
             setBackgroundColor(getColor(R.color.background))
             addView(view)
         }
         ViewCompat.setOnApplyWindowInsetsListener(container) { v, insets ->
-            val edges = insets.getInsets(Type.systemBars() or Type.displayCutout() or Type.ime())
-            v.setPadding(edges.left, edges.top, edges.right, edges.bottom)
+            // Only the keyboard resizes the viewport. The page draws behind the system
+            // bars and protects its controls using the remaining (non-overlapping) insets.
+            val keyboard = insets.getInsets(Type.ime())
+            val bars = insets.getInsets(Type.systemBars() or Type.displayCutout())
+            v.setPadding(keyboard.left, keyboard.top, keyboard.right, keyboard.bottom)
+            bridge.updateInsets(Insets.max(Insets.NONE, Insets.subtract(bars, keyboard)))
             WindowInsetsCompat.CONSUMED
         }
         view.setBackgroundColor(getColor(R.color.background))

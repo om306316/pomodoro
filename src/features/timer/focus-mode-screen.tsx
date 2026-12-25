@@ -134,7 +134,7 @@ export function FocusModeScreen() {
   const view = (
     <main
       aria-label="Immersive focus mode"
-      className="fixed inset-0 z-[45] flex flex-col overflow-y-auto bg-background/55 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-2xl sm:px-8"
+      className="fixed inset-0 z-[45] flex flex-col overflow-y-auto bg-background/55 px-5 pb-[max(1rem,var(--safe-bottom))] pt-[max(1rem,var(--safe-top))] backdrop-blur-2xl sm:px-8"
       data-focus-mode
     >
       <motion.header

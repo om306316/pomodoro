@@ -10,15 +10,31 @@ import { AuthProvider } from "@/features/auth/auth-provider";
 import { THEME_STORAGE_KEY } from "@/features/settings/appearance";
 import { useAppearance, useEffectiveMotion } from "@/features/settings/appearance-store";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { androidRequest, isAndroid } from "@/lib/android";
+
+const toastOffset = isAndroid
+  ? {
+      bottom: "calc(var(--safe-bottom) + 1rem)",
+      right: "calc(var(--safe-right) + 1rem)",
+      left: "calc(var(--safe-left) + 1rem)",
+    }
+  : undefined;
 
 /** Keeps next-themes in sync with the appearance store (single source of truth). */
 function ThemeSync() {
   const hydrated = useHydrated();
   const { theme } = useAppearance();
-  const { theme: activeTheme, setTheme } = useTheme();
+  const { theme: activeTheme, resolvedTheme, setTheme } = useTheme();
   useEffect(() => {
     if (hydrated && activeTheme !== theme) setTheme(theme);
   }, [hydrated, theme, activeTheme, setTheme]);
+  useEffect(() => {
+    if (!isAndroid || !resolvedTheme) return;
+    void androidRequest({ action: "systemBars", light: resolvedTheme === "light" }).catch(
+      (error: unknown) =>
+        console.error("FocusFlow: Android system bars unavailable", error),
+    );
+  }, [resolvedTheme]);
   return null;
 }
 
@@ -46,7 +62,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <AuthProvider>
           <TooltipProvider delayDuration={250}>
             {children}
-            <Toaster position="bottom-right" closeButton />
+            <Toaster
+              position="bottom-right"
+              offset={toastOffset}
+              mobileOffset={toastOffset}
+              closeButton
+            />
           </TooltipProvider>
         </AuthProvider>
       </MotionPolicy>

@@ -3,6 +3,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Popover as PopoverPrimitive } from "radix-ui"
+import { useAndroidInsets } from "@/lib/android"
 
 function Popover({
   ...props
@@ -22,10 +23,12 @@ function PopoverContent({
   sideOffset = 4,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+  const insets = useAndroidInsets()
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         data-slot="popover-content"
+        collisionPadding={insets}
         align={align}
         sideOffset={sideOffset}
         className={cn(

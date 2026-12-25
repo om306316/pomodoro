@@ -25,7 +25,7 @@ import {
 
 export function MobileTopBar({ end }: { end?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
+    <header className="mobile-header sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/85 px-4 pt-[var(--safe-top)] backdrop-blur-xl md:hidden">
       <div className="flex min-w-0 items-center gap-1">
         <MobileMenu />
         <Link href="/dashboard" aria-label="FocusFlow dashboard" className="rounded-lg">
@@ -58,7 +58,7 @@ function MobileMenu() {
       </SheetTrigger>
       <SheetContent
         side="left"
-        className="w-[min(20rem,85vw)] gap-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+        className="w-[min(20rem,85vw)] gap-0 pt-[var(--safe-top)] pb-[var(--safe-bottom)]"
       >
         <SheetHeader className="border-b border-border">
           <SheetTitle className="flex items-center">
@@ -139,7 +139,7 @@ export function MobileTabBar() {
     <>
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+        className="mobile-tabs fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/80 pb-[var(--safe-bottom)] backdrop-blur-xl md:hidden"
       >
         <ul className="mx-auto grid h-16 max-w-md grid-cols-5">
           {primary.map((item) => {
@@ -182,7 +182,7 @@ export function MobileTabBar() {
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
         <SheetContent
           side="bottom"
-          className="rounded-t-2xl pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+          className="rounded-t-2xl pb-[calc(var(--safe-bottom)+1rem)]"
         >
           <SheetHeader>
             <SheetTitle>More</SheetTitle>

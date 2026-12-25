@@ -1,8 +1,16 @@
 package com.om306316.focusflow
 
+import android.graphics.Color
 import android.net.Uri
+import android.view.View
+import android.view.WindowManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsCompat.Type
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
@@ -60,6 +68,70 @@ class MessageBridge {
 @RunWith(ApkRunner::class)
 @Config(sdk = [35], shadows = [SupportedWebView::class, MessageBridge::class])
 class LauncherTest {
+    @Suppress("DEPRECATION")
+    @Test
+    fun systemSurfacesStayFullBleedWhileInsetsAndThemeChange() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            val activity = controller.setup().get()
+            val window = activity.window
+            val view = MessageBridge.view
+            val container = view.parent as View
+            assertEquals(Color.TRANSPARENT, window.statusBarColor)
+            assertEquals(Color.TRANSPARENT, window.navigationBarColor)
+            assertFalse(window.isNavigationBarContrastEnforced)
+            assertEquals(WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS,
+                window.attributes.layoutInDisplayCutoutMode)
+
+            var edges: JSONObject? = null
+            val reply = object : JavaScriptReplyProxy() {
+                override fun postMessage(message: String) {
+                    JSONObject(message).optJSONObject("insets")?.let { edges = it }
+                }
+                override fun postMessage(message: ByteArray) = fail("Expected a JSON string")
+            }
+            fun request(action: String, options: String) {
+                val message = WebMessageCompat("""{"id":5,"action":"$action",$options}""")
+                MessageBridge.listener.onPostMessage(view, message, Uri.parse(APP_ORIGIN), true, reply)
+            }
+            fun dispatch(status: Int, nav: Int, left: Int = 0, ime: Int = 0) {
+                val insets = WindowInsetsCompat.Builder()
+                    .setInsets(Type.statusBars(), Insets.of(0, status, 0, 0))
+                    .setInsets(Type.navigationBars(), Insets.of(0, 0, 0, nav))
+                    .setInsets(Type.displayCutout(), Insets.of(left, 0, 0, 0))
+                    .setInsets(Type.ime(), Insets.of(0, 0, 0, ime))
+                    .build()
+                ViewCompat.dispatchApplyWindowInsets(container, insets)
+                assertEquals(0, container.paddingTop)
+                assertEquals(0, container.paddingLeft)
+                assertEquals(ime, container.paddingBottom)
+            }
+
+            // Insets can arrive before the local document registers its message port.
+            dispatch(88, 72)
+            request("systemBars", "\"light\":true")
+            val bars = WindowCompat.getInsetsController(window, view)
+            assertTrue(bars.isAppearanceLightStatusBars)
+            assertTrue(bars.isAppearanceLightNavigationBars)
+            assertEquals(88, edges?.getInt("top"))
+            assertEquals(72, edges?.getInt("bottom"))
+            dispatch(56, 72, left = 116, ime = 800)
+            assertEquals(116, edges?.getInt("left"))
+            assertEquals(0, edges?.getInt("bottom"))
+            request("fullscreen", "\"active\":true")
+            dispatch(0, 0, left = 116)
+            assertEquals(0, edges?.getInt("top"))
+            assertEquals(116, edges?.getInt("left"))
+            request("fullscreen", "\"active\":false")
+            dispatch(88, 144)
+            assertFalse(view.keepScreenOn)
+            assertEquals(144, edges?.getInt("bottom"))
+            assertEquals(0, edges?.getInt("left"))
+            request("systemBars", "\"light\":false")
+            assertFalse(bars.isAppearanceLightStatusBars)
+            assertFalse(bars.isAppearanceLightNavigationBars)
+        }
+    }
+
     @Test
     fun launcherUsesOnlyBundledPagesAndRestrictsTheNativeBridge() {
         val app = RuntimeEnvironment.getApplication()
