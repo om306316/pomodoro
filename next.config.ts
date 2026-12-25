@@ -5,6 +5,7 @@ import type { NextConfig } from "next";
 // not supported together with `output: "export"`.
 const nextConfig: NextConfig = {
   output: "export",
+  ...(process.env.NEXT_PUBLIC_ANDROID === "true" && { distDir: "android/build/web" }),
   trailingSlash: true,
   images: { unoptimized: true },
   reactStrictMode: true,

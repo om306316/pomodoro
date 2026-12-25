@@ -7,7 +7,10 @@
 import { readdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 
-const OUT = new URL("../out/", import.meta.url);
+const OUT = new URL(
+  process.env.NEXT_PUBLIC_ANDROID === "true" ? "../android/build/web/" : "../out/",
+  import.meta.url,
+);
 const outDir = decodeURIComponent(OUT.pathname.replace(/^\/([A-Za-z]:)/, "$1"));
 
 async function exists(path) {

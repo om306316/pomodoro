@@ -21,6 +21,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { AndroidError, androidRequest, isAndroid } from "@/lib/android";
 import { getFirebase } from "@/lib/firebase/client";
 import { useFirebaseEmulators } from "@/lib/firebase/config";
 
@@ -69,6 +70,7 @@ const POPUP_FALLBACK_ERRORS = new Set([
 ]);
 
 export function describeAuthError(error: unknown): string {
+  if (error instanceof AndroidError) return error.message;
   const code = error instanceof FirebaseError ? error.code : "";
   switch (code) {
     case "auth/network-request-failed":
@@ -118,11 +120,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queueMicrotask(() => setStatus("unconfigured"));
       return;
     }
-    getRedirectResult(fb.auth).catch((err: unknown) => {
-      if (!(err instanceof FirebaseError && QUIET_ERRORS.has(err.code))) {
-        setError(describeAuthError(err));
-      }
-    });
+    if (!isAndroid) {
+      getRedirectResult(fb.auth).catch((err: unknown) => {
+        if (!(err instanceof FirebaseError && QUIET_ERRORS.has(err.code))) {
+          setError(describeAuthError(err));
+        }
+      });
+    }
     return onAuthStateChanged(fb.auth, (next) => {
       setUser(next ? toAuthUser(next) : null);
       setStatus(next ? "signed-in" : "signed-out");
@@ -138,9 +142,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
     try {
+      if (isAndroid) {
+        const token = await androidRequest({ action: "signIn" });
+        if (token) {
+          await signInWithCredential(fb.auth, GoogleAuthProvider.credential(token));
+        }
+        return;
+      }
       await signInWithPopup(fb.auth, provider);
     } catch (err) {
-      if (err instanceof FirebaseError && POPUP_FALLBACK_ERRORS.has(err.code)) {
+      if (
+        !isAndroid &&
+        err instanceof FirebaseError &&
+        POPUP_FALLBACK_ERRORS.has(err.code)
+      ) {
         await signInWithRedirect(fb.auth, provider);
         return;
       }
@@ -156,6 +171,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const fb = getFirebase();
     if (!fb) return;
     await firebaseSignOut(fb.auth);
+    if (isAndroid) {
+      await androidRequest({ action: "signOut" }).catch((err: unknown) =>
+        setError(describeAuthError(err)),
+      );
+    }
   }, []);
 
   const value = useMemo(

@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { startAmbient, playSound, unlockAudio } from "@/features/audio/chimes";
+import { androidNotificationPermission } from "@/features/notifications/browser";
+import { isAndroid } from "@/lib/android";
 import { useSettings } from "./settings-provider";
 import { SettingsRow, SettingsSection } from "./settings-ui";
 import { AMBIENT_KINDS, SOUND_IDS, type AmbientKind, type SoundId } from "./types";
@@ -42,6 +44,22 @@ export function SoundSettings() {
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
+    if (isAndroid) {
+      const readPermission = () => {
+        void androidNotificationPermission()
+          .then(setPermission)
+          .catch((error: unknown) => {
+            console.error(
+              "FocusFlow: Android notification permission unavailable",
+              error,
+            );
+            setPermission("unsupported");
+          });
+      };
+      readPermission();
+      window.addEventListener("focus", readPermission);
+      return () => window.removeEventListener("focus", readPermission);
+    }
     const timer = window.setTimeout(
       () =>
         setPermission("Notification" in window ? Notification.permission : "unsupported"),
@@ -111,14 +129,15 @@ export function SoundSettings() {
       saveNotifications({ browser: false });
       return;
     }
-    if (!("Notification" in window)) {
+    if (!isAndroid && !("Notification" in window)) {
       setPermission("unsupported");
       toast.error("This browser doesn’t support desktop notifications");
       return;
     }
     try {
-      const result =
-        Notification.permission === "granted"
+      const result = isAndroid
+        ? await androidNotificationPermission(true)
+        : Notification.permission === "granted"
           ? "granted"
           : await Notification.requestPermission();
       setPermission(result);
@@ -127,7 +146,9 @@ export function SoundSettings() {
       } else {
         saveNotifications({ browser: false });
         toast("Notifications weren’t enabled", {
-          description: "You can allow them later in your browser’s site settings.",
+          description: isAndroid
+            ? "You can allow them later in Android notification settings."
+            : "You can allow them later in your browser’s site settings.",
         });
       }
     } catch (error) {
@@ -344,14 +365,20 @@ export function SoundSettings() {
         id="notifications"
         icon={Bell}
         title="Notifications"
-        description="Desktop alerts are optional and only appear after browser permission is granted."
+        description={
+          isAndroid
+            ? "Allow FocusFlow to show alerts on this device."
+            : "Desktop alerts are optional and only appear after browser permission is granted."
+        }
       >
         <SettingsRow
-          label="Browser notifications"
+          label={isAndroid ? "Android notifications" : "Browser notifications"}
           htmlFor="browser-notifications"
           description={
             permission === "denied"
-              ? "Blocked by the browser. Change permission in this site’s browser settings."
+              ? isAndroid
+                ? "Allow notifications in Android settings."
+                : "Blocked by the browser. Change permission in this site’s browser settings."
               : permission === "unsupported"
                 ? "This browser does not support desktop notifications."
                 : "Show focus, break, goal and streak alerts when FocusFlow is in the background."

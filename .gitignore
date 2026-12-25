@@ -22,8 +22,11 @@
 
 # Android
 /android/.gradle/
+/android/.kotlin/
 /android/build/
 /android/local.properties
+/android/google-services.json
+/android/focusflow-web-config.json
 *.apk
 *.aab
 *.idsig

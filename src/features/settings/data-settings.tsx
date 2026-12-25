@@ -11,13 +11,18 @@ import {
   userExportJson,
 } from "@/features/export/data-export";
 import { rebuildDailySummaries } from "@/features/sessions/repository";
+import { androidRequest, isAndroid } from "@/lib/android";
 import { toDateKey } from "@/lib/dates";
 import { getFirebase } from "@/lib/firebase/client";
 import { SettingsRow, SettingsSection } from "./settings-ui";
 
 type ExportFormat = "csv" | "json";
 
-function downloadTextFile(filename: string, content: string, type: string) {
+async function downloadTextFile(filename: string, content: string, type: string) {
+  if (isAndroid) {
+    await androidRequest({ action: "save", filename, content });
+    return;
+  }
   const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement("a");
   link.href = url;
@@ -60,14 +65,14 @@ export function DataSettings() {
       const bundle = await loadUserExportBundle(firebase.db, user.uid);
       const date = toDateKey(new Date());
       if (format === "csv") {
-        downloadTextFile(
+        await downloadTextFile(
           `focusflow-sessions-${date}.csv`,
           `\uFEFF${sessionsToCsv(bundle.sessions)}`,
           "text/csv;charset=utf-8",
         );
         toast.success("Session CSV downloaded");
       } else {
-        downloadTextFile(
+        await downloadTextFile(
           `focusflow-backup-${date}.json`,
           userExportJson(bundle),
           "application/json;charset=utf-8",
@@ -104,7 +109,7 @@ export function DataSettings() {
       </SettingsRow>
       <SettingsRow
         label="Export your data"
-        description="Downloads happen in your browser. JSON includes your account data and settings; CSV contains recorded sessions."
+        description={`${isAndroid ? "Choose where to save your file." : "Downloads happen in your browser."} JSON includes your account data and settings; CSV contains recorded sessions.`}
         stack
       >
         <div className="flex flex-wrap gap-2">

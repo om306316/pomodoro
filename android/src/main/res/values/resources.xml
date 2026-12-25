@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">FocusFlow</string>
-    <string name="asset_statements" translatable="false">[{
-        \"relation\": [\"delegate_permission/common.handle_all_urls\"],
-        \"target\": {\"namespace\": \"web\", \"site\": \"https://pomodoro-23910.web.app\"}
-    }]</string>
+    <string name="update_webview">Update Android System WebView to use FocusFlow.</string>
+    <string name="no_picker">No file picker is available on this device.</string>
+    <string name="alerts">FocusFlow alerts</string>
 
     <color name="background">#0B0D12</color>
     <style name="FocusFlow" parent="android:style/Theme.Material.NoActionBar">

@@ -15,6 +15,7 @@ import {
   persistentMultipleTabManager,
   type Firestore,
 } from "firebase/firestore";
+import { isAndroid } from "@/lib/android";
 import {
   emulatorHosts,
   firebaseConfig,
@@ -53,7 +54,7 @@ export function getFirebase(): FirebaseServices | null {
 
   const auth = initializeAuth(app, {
     persistence: [indexedDBLocalPersistence, browserLocalPersistence],
-    popupRedirectResolver: browserPopupRedirectResolver,
+    ...(!isAndroid && { popupRedirectResolver: browserPopupRedirectResolver }),
   });
 
   // Persistent, multi-tab IndexedDB cache: offline reads + queued writes.

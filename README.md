@@ -378,25 +378,44 @@ npx firebase-tools deploy --only hosting,firestore:rules,firestore:indexes --pro
 - The deploy uses short-lived federated credentials; no service-account key
   is stored in GitHub.
 
-Hosting also serves `/.well-known/assetlinks.json`, which links the site to
-the FocusFlow Android app.
+Hosting also serves `/.well-known/assetlinks.json` for older Android launchers.
 
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) is the full step-by-step guide.
 
 ## Android APK
 
-The [Android launcher](android/) opens <https://pomodoro-23910.web.app/> in a
-Trusted Web Activity, not an embedded WebView. Use Android 7+ with an up-to-date
-TWA browser such as Chrome and an internet connection. Web updates ship through
-Hosting. For a sideload, transfer the signed APK to the phone, open it, and
-allow installation from that source if prompted.
+The [Android app](android/) packages the screens, scripts, styles and fonts
+inside the APK. Android System WebView renders them from local assets, without
+opening a browser or loading Firebase Hosting. Use Android 7+ with up-to-date
+System WebView and Google Play services. Transfer the signed APK to the phone
+and open it, allowing installation from that source if prompted.
+
+Android Credential Manager shows the Google account picker. Firebase Auth
+exchanges the Google ID token in the app, so signing in with the same Google
+account uses the same Firestore data as the website. Sign-in and cloud sync
+need internet. An upgrade from the browser launcher requires signing in again;
+an in-progress browser timer stays in that browser. Android handles fullscreen,
+notifications, audio file selection and saving CSV/JSON files. Website deploys
+do not update installed copies; rebuild the APK to ship new UI changes.
 
 To rebuild, set `JAVA_HOME` (JDK 21 or 25) and `ANDROID_HOME` (SDK Platform 36,
-Build Tools 36.0.0) and put Gradle 9.1.0 on `PATH`. In PowerShell at the repo
-root, point `$keys` at the private signing directory **outside** the repo:
+Build Tools 36.0.0) and put Gradle 9.1.0 on `PATH`. Run `npm ci` and sign in
+to the Firebase CLI. In PowerShell at the repo root, download the two SDK
+configs once to a local directory **outside** the repo:
 
 ```powershell
-$keys = "$env:LOCALAPPDATA\focusflow-tools\android-signing"
+$env:FOCUSFLOW_CONFIG_DIR = "$env:LOCALAPPDATA\focusflow-tools"
+node .\scripts\firebase.mjs apps:sdkconfig ANDROID 1:643714571982:android:745282b9eaf0c9483b3a9f `
+  --project pomodoro-23910 --out "$env:FOCUSFLOW_CONFIG_DIR\google-services.json"
+node .\scripts\firebase.mjs apps:sdkconfig WEB 1:643714571982:web:95233918ed23df9b3b3a9f `
+  --project pomodoro-23910 --out "$env:FOCUSFLOW_CONFIG_DIR\focusflow-web-config.json"
+```
+
+Gradle builds a separate production export in `android/build/web`, leaving the
+Hosting `out/` directory untouched. Sign it with the original private key:
+
+```powershell
+$keys = "$env:FOCUSFLOW_CONFIG_DIR\android-signing"
 $signer = "$env:ANDROID_HOME\build-tools\36.0.0\apksigner.bat"
 gradle -p android assembleRelease
 & $signer sign --ks "$keys\focusflow-release.p12" --ks-key-alias focusflow `
@@ -407,14 +426,14 @@ gradle -p android assembleRelease
 
 To test the launch intent, set `$env:FOCUSFLOW_APK = (Resolve-Path .\FocusFlow.apk).Path`
 and run `gradle -p android testDebugUnitTest` (use an x64 JDK on Windows).
-Robolectric loads the signed APK's manifest and resources and runs the launcher
-on the JVM with a simulated browser. This does not install the APK on a device.
+Robolectric loads the signed APK's manifest and resources and runs the activity
+on the JVM with a simulated WebView provider. This is not a device install or
+a live Google account test.
 
 Back up the keystore and password securely. Updates need the same signing key
-and a higher `versionCode`. The certificate SHA-256 must match
-[assetlinks.json](public/.well-known/assetlinks.json), served as JSON at
-`https://pomodoro-23910.web.app/.well-known/assetlinks.json` without a redirect.
-Until the browser verifies this association, it can show its address bar.
+and a higher `versionCode`. The signing certificate's SHA-1 and SHA-256 must
+be registered for `com.om306316.focusflow` in Firebase. An unregistered debug
+key cannot be used to test Google sign-in.
 
 ## Troubleshooting
 
