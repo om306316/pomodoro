@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { pause, remainingMs, start, tick, type TimerConfig } from "./engine";
+import { androidRequest } from "@/lib/android";
+import { syncAndroidTimer } from "./android-timer";
+import {
+  pause,
+  remainingMs,
+  resume,
+  setCustomDuration,
+  start,
+  tick,
+  type TimerConfig,
+} from "./engine";
 import { TimerStore, randomId, timerStorageKey } from "./store";
 
 const MIN = 60_000;
@@ -12,6 +22,7 @@ const CONFIG: TimerConfig = {
   autoStartFocus: false,
 };
 const T0 = Date.UTC(2026, 4, 4, 9, 0, 0);
+vi.mock("@/lib/android", () => ({ androidRequest: vi.fn().mockResolvedValue("") }));
 
 describe("TimerStore", () => {
   beforeEach(() => {
@@ -23,6 +34,47 @@ describe("TimerStore", () => {
     vi.useRealTimers();
   });
 
+  it("mirrors only timer state, with absolute deadlines and frozen paused times", async () => {
+    const timer = new TimerStore("private-user", {
+      config: { ...CONFIG, autoStartBreaks: true },
+    });
+    await timer.dispatch((state, ctx) =>
+      setCustomDuration(state, 2, "private-preset", ctx),
+    );
+    await timer.dispatch(start);
+    vi.setSystemTime(T0 + 30_000);
+    const stop = syncAndroidTimer(timer, true);
+    expect(androidRequest).toHaveBeenLastCalledWith({
+      action: "timer",
+      alerts: true,
+      phase: "custom",
+      status: "running",
+      timeMs: T0 + 2 * MIN,
+    });
+    await timer.dispatch(pause);
+    expect(androidRequest).toHaveBeenLastCalledWith({
+      action: "timer",
+      alerts: true,
+      phase: "custom",
+      status: "paused",
+      timeMs: 90_000,
+    });
+    vi.setSystemTime(T0 + MIN);
+    await timer.dispatch(resume);
+    vi.setSystemTime(T0 + 150_000);
+    await timer.dispatch(tick);
+    expect(androidRequest).toHaveBeenLastCalledWith({
+      action: "timer",
+      alerts: true,
+      phase: "short",
+      status: "running",
+      timeMs: T0 + 150_000 + 5 * MIN,
+    });
+    stop();
+    await timer.dispatch(pause);
+    expect(androidRequest).toHaveBeenCalledTimes(4);
+  });
+
   it("persists every transition and restores a running timer after a reload", async () => {
     const tab = new TimerStore("u1", { config: CONFIG });
     await tab.dispatch(start);
@@ -32,6 +84,15 @@ describe("TimerStore", () => {
     const reloaded = new TimerStore("u1", { config: CONFIG });
     expect(reloaded.getState().status).toBe("running");
     expect(remainingMs(reloaded.getState(), Date.now())).toBe(15 * MIN);
+    const unsubscribe = syncAndroidTimer(reloaded, undefined);
+    expect(androidRequest).toHaveBeenLastCalledWith({
+      action: "timer",
+      alerts: undefined,
+      phase: "focus",
+      status: "running",
+      timeMs: T0 + 25 * MIN,
+    });
+    unsubscribe();
   });
 
   it("keeps users apart", async () => {

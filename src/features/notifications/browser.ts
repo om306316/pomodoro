@@ -2,9 +2,11 @@ import { androidRequest, isAndroid } from "@/lib/android";
 
 export async function androidNotificationPermission(
   request = false,
+  running = false,
 ): Promise<NotificationPermission> {
   const result = await androidRequest({
     action: request ? "requestPermission" : "permission",
+    running,
   });
   if (result === "granted" || result === "default" || result === "denied") return result;
   throw new Error("Android did not return a notification permission.");

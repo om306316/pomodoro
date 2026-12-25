@@ -3,19 +3,16 @@ package com.om306316.focusflow
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
+import android.provider.Settings
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
-import androidx.core.app.NotificationCompat
+import androidx.core.net.toUri
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat.Type
@@ -39,12 +36,19 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 
-internal class AndroidBridge(private val activity: ComponentActivity, private val view: WebView) {
+internal class AndroidBridge(
+    private val activity: ComponentActivity, private val view: WebView, private val timer: TimerSurfaces
+) {
     private val credentials by lazy { CredentialManager.create(activity) }
-    private val notifications = activity.getSystemService(NotificationManager::class.java)
-    private val channel = "focusflow-alerts"
     private var safeArea = Insets.NONE
-    private var insetsPort: JavaScriptReplyProxy? = null
+    private var mainPort: JavaScriptReplyProxy? = null
+
+    @SuppressLint("RequiresFeature")
+    fun openTimer(): Boolean {
+        val port = mainPort ?: return false
+        port.postMessage("""{"openTimer":true}""")
+        return true
+    }
 
     fun updateInsets(insets: Insets) {
         if (safeArea == insets) return
@@ -55,7 +59,7 @@ internal class AndroidBridge(private val activity: ComponentActivity, private va
     // Reuse the trusted main frame's port for rotation, IME and immersive-mode changes.
     @SuppressLint("RequiresFeature")
     private fun sendInsets() {
-        val port = insetsPort ?: return
+        val port = mainPort ?: return
         val edges = JSONObject().put("top", safeArea.top).put("right", safeArea.right)
             .put("bottom", safeArea.bottom).put("left", safeArea.left)
         port.postMessage(JSONObject().put("insets", edges).toString())
@@ -109,6 +113,7 @@ internal class AndroidBridge(private val activity: ComponentActivity, private va
 
     private var permissionReply: Reply? = null
     private val askPermission = activity.registerForActivityResult(RequestPermission()) { granted ->
+        timer.refresh()
         permissionReply?.send(if (granted) "granted" else "denied")
         permissionReply = null
     }
@@ -124,12 +129,20 @@ internal class AndroidBridge(private val activity: ComponentActivity, private va
         when (data.optString("action")) {
             "systemBars" -> {
                 setBarAppearance(data.optBoolean("light"))
-                insetsPort = port
+                mainPort = port
                 sendInsets()
+                reply.send()
+            }
+            "timer" -> {
+                if (timer.sync(data)) reply.send() else reply.send(error = "Invalid timer state.")
+            }
+            "clearTimer" -> {
+                timer.clear()
                 reply.send()
             }
             "signIn" -> signIn(reply)
             "signOut" -> activity.lifecycleScope.launch {
+                timer.clear()
                 try {
                     credentials.clearCredentialState(ClearCredentialStateRequest())
                     reply.send()
@@ -165,8 +178,8 @@ internal class AndroidBridge(private val activity: ComponentActivity, private va
                 reply.send()
             }
             "permission", "requestPermission" -> {
-                if (notifications.areNotificationsEnabled()) {
-                    reply.send("granted")
+                if (timer.canNotify()) {
+                    reply.send(if (data.optBoolean("running") && !timer.runningChannelEnabled()) "denied" else "granted")
                 } else if (Build.VERSION.SDK_INT < 33) {
                     reply.send("denied")
                 } else if (data.optString("action") == "permission") {
@@ -178,31 +191,23 @@ internal class AndroidBridge(private val activity: ComponentActivity, private va
                     askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
+            "notificationSettings" -> {
+                val settings = if (Build.VERSION.SDK_INT >= 26) {
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)
+                } else {
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${activity.packageName}".toUri())
+                }
+                try {
+                    activity.startActivity(settings)
+                    reply.send()
+                } catch (e: ActivityNotFoundException) {
+                    reply.send(error = "Open Android settings and allow FocusFlow notifications.")
+                }
+            }
             "notify" -> {
-                if (!notifications.areNotificationsEnabled() ||
-                    (Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(
-                        Manifest.permission.POST_NOTIFICATIONS
-                    ) != PackageManager.PERMISSION_GRANTED)) {
-                    reply.send("denied")
-                    return
-                }
-                if (Build.VERSION.SDK_INT >= 26) {
-                    notifications.createNotificationChannel(NotificationChannel(
-                        channel, activity.getString(R.string.alerts), NotificationManager.IMPORTANCE_DEFAULT
-                    ))
-                }
-                val open = PendingIntent.getActivity(
-                    activity, 0, Intent(activity, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
-                )
-                val alert = NotificationCompat.Builder(activity, channel)
-                    .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle(data.optString("title"))
-                    .setContentText(data.optString("body"))
-                    .setContentIntent(open)
-                    .setAutoCancel(true)
-                    .build()
-                notifications.notify(data.optString("tag"), 1, alert)
-                reply.send("granted")
+                val sent = timer.alert(data.optString("tag"), data.optString("title"), data.optString("body"))
+                reply.send(if (sent) "granted" else "denied")
             }
             else -> reply.send(error = "Unknown Android request.")
         }

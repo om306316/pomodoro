@@ -2,6 +2,7 @@ package com.om306316.focusflow
 
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.ValueCallback
@@ -29,6 +30,8 @@ internal const val APP_ORIGIN = "https://${WebViewAssetLoader.DEFAULT_DOMAIN}"
 
 class MainActivity : ComponentActivity() {
     private var webView: WebView? = null
+    private lateinit var bridge: AndroidBridge
+    private val timer by lazy { TimerSurfaces(applicationContext) }
     private var audioResult: ValueCallback<Array<Uri>>? = null
     private val chooseAudio = registerForActivityResult(GetContent()) { uri ->
         audioResult?.onReceiveValue(uri?.let { arrayOf(it) })
@@ -41,7 +44,7 @@ class MainActivity : ComponentActivity() {
         WindowCompat.enableEdgeToEdge(window)
         val view = WebView(this)
         webView = view
-        val bridge = AndroidBridge(this, view)
+        bridge = AndroidBridge(this, view, timer)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(view, "FocusFlowAndroid", setOf(APP_ORIGIN)) {
                     _, message, origin, mainFrame, reply ->
@@ -95,7 +98,24 @@ class MainActivity : ComponentActivity() {
             if (view.canGoBack()) view.goBack() else finish()
         }
         setContentView(container)
-        view.loadUrl("$APP_ORIGIN/")
+        view.loadUrl(if (intent.action == TimerSurfaces.OPEN_TIMER) "$APP_ORIGIN/timer/" else "$APP_ORIGIN/")
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == TimerSurfaces.OPEN_TIMER && !bridge.openTimer()) {
+            webView?.loadUrl("$APP_ORIGIN/timer/")
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        timer.setVisible(true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) timer.setVisible(false)
     }
 
     override fun onDestroy() {

@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent } from "react";
 import { Bell, Music2, Play, Upload, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { startAmbient, playSound, unlockAudio } from "@/features/audio/chimes";
-import { androidNotificationPermission } from "@/features/notifications/browser";
+import { useNotifications } from "@/features/notifications/use-notifications";
 import { isAndroid } from "@/lib/android";
 import { useSettings } from "./settings-provider";
 import { SettingsRow, SettingsSection } from "./settings-ui";
@@ -38,48 +38,13 @@ function percentage(value: number) {
 export function SoundSettings() {
   const { settings, updateSettings } = useSettings();
   const { sound, notifications } = settings;
-  const [permission, setPermission] = useState<NotificationPermission | "unsupported">(
-    "default",
-  );
+  const { permission, enabled, setEnabled, saveNotifications, openSettings } =
+    useNotifications();
   const [uploading, setUploading] = useState(false);
-
-  useEffect(() => {
-    if (isAndroid) {
-      const readPermission = () => {
-        void androidNotificationPermission()
-          .then(setPermission)
-          .catch((error: unknown) => {
-            console.error(
-              "FocusFlow: Android notification permission unavailable",
-              error,
-            );
-            setPermission("unsupported");
-          });
-      };
-      readPermission();
-      window.addEventListener("focus", readPermission);
-      return () => window.removeEventListener("focus", readPermission);
-    }
-    const timer = window.setTimeout(
-      () =>
-        setPermission("Notification" in window ? Notification.permission : "unsupported"),
-      0,
-    );
-    return () => window.clearTimeout(timer);
-  }, []);
 
   const save = (patch: Partial<typeof sound>) => {
     void updateSettings({ sound: patch }).catch((error: unknown) => {
       toast.error("Sound settings couldn’t be saved", {
-        description:
-          error instanceof Error ? error.message : "Check your connection and try again.",
-      });
-    });
-  };
-
-  const saveNotifications = (patch: Partial<typeof notifications>) => {
-    void updateSettings({ notifications: patch }).catch((error: unknown) => {
-      toast.error("Notification settings couldn’t be saved", {
         description:
           error instanceof Error ? error.message : "Check your connection and try again.",
       });
@@ -121,43 +86,6 @@ export function SoundSettings() {
       });
     } finally {
       setUploading(false);
-    }
-  };
-
-  const requestBrowserNotifications = async (enabled: boolean) => {
-    if (!enabled) {
-      saveNotifications({ browser: false });
-      return;
-    }
-    if (!isAndroid && !("Notification" in window)) {
-      setPermission("unsupported");
-      toast.error("This browser doesn’t support desktop notifications");
-      return;
-    }
-    try {
-      const result = isAndroid
-        ? await androidNotificationPermission(true)
-        : Notification.permission === "granted"
-          ? "granted"
-          : await Notification.requestPermission();
-      setPermission(result);
-      if (result === "granted") {
-        saveNotifications({ browser: true });
-      } else {
-        saveNotifications({ browser: false });
-        toast("Notifications weren’t enabled", {
-          description: isAndroid
-            ? "You can allow them later in Android notification settings."
-            : "You can allow them later in your browser’s site settings.",
-        });
-      }
-    } catch (error) {
-      toast.error("Notification permission couldn’t be requested", {
-        description:
-          error instanceof Error
-            ? error.message
-            : "Try again from your browser settings.",
-      });
     }
   };
 
@@ -367,7 +295,7 @@ export function SoundSettings() {
         title="Notifications"
         description={
           isAndroid
-            ? "Allow FocusFlow to show alerts on this device."
+            ? "See time left when you switch apps or lock your screen, and get an alert when a phase ends."
             : "Desktop alerts are optional and only appear after browser permission is granted."
         }
       >
@@ -387,17 +315,18 @@ export function SoundSettings() {
           <div className="flex items-center gap-3">
             <Switch
               id="browser-notifications"
-              checked={notifications.browser && permission === "granted"}
+              checked={enabled}
               disabled={permission === "unsupported" || permission === "denied"}
-              onCheckedChange={(enabled) => void requestBrowserNotifications(enabled)}
+              onCheckedChange={(checked) => void setEnabled(checked)}
             />
             {permission === "default" && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void requestBrowserNotifications(true)}
-              >
+              <Button variant="outline" size="sm" onClick={() => void setEnabled(true)}>
                 Allow
+              </Button>
+            )}
+            {isAndroid && permission === "denied" && (
+              <Button variant="outline" size="sm" onClick={openSettings}>
+                Settings
               </Button>
             )}
           </div>

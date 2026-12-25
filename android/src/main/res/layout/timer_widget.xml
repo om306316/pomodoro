@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_panel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_panel"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:paddingLeft="4dp"
+    android:paddingRight="4dp">
+
+    <TextView
+        android:id="@+id/widget_phase"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:drawableStart="@drawable/ic_notification"
+        android:drawablePadding="3dp"
+        android:drawableTint="#C4B9FF"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:maxLines="1"
+        android:text="@string/app_name"
+        android:textColor="#DBD6FF"
+        android:textSize="12sp" />
+    <Chronometer
+        android:id="@+id/widget_countdown"
+        style="@style/WidgetClock"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/widget_time"
+        style="@style/WidgetClock"
+        android:text="@string/timer_open"
+        android:textSize="16sp" />
+    <TextView
+        android:id="@+id/widget_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/timer_ready"
+        android:textColor="#95EAD5"
+        android:textSize="12sp" />
+</LinearLayout>

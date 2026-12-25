@@ -1,9 +1,19 @@
 import { useSyncExternalStore } from "react";
+import type { TimerPhase, TimerStatus } from "@/features/timer/engine";
 
 export const isAndroid = process.env.NEXT_PUBLIC_ANDROID === "true";
+export const OPEN_TIMER_EVENT = "focusflow:open-timer";
 
 type Request =
-  | { action: "signIn" | "signOut" | "permission" | "requestPermission" }
+  | { action: "signIn" | "signOut" | "clearTimer" | "notificationSettings" }
+  | { action: "permission" | "requestPermission"; running?: boolean }
+  | {
+      action: "timer";
+      phase: TimerPhase | "custom";
+      status: TimerStatus;
+      timeMs: number;
+      alerts?: boolean;
+    }
   | { action: "systemBars"; light: boolean }
   | { action: "fullscreen"; active: boolean }
   | { action: "save"; filename: string; content: string }
@@ -23,7 +33,10 @@ declare global {
 export class AndroidError extends Error {}
 
 type Insets = Record<"top" | "right" | "bottom" | "left", number>;
-type Response = { id: number; value: string; error?: string } | { insets: Insets };
+type Response =
+  | { id: number; value: string; error?: string }
+  | { insets: Insets }
+  | { openTimer: true };
 
 let safeArea: Insets | undefined;
 const listeners = new Set<() => void>();
@@ -65,6 +78,10 @@ export function androidRequest(request: Request): Promise<string> {
     const id = ++nextId;
     port.onmessage = (event) => {
       const response: Response = JSON.parse(event.data);
+      if ("openTimer" in response) {
+        window.dispatchEvent(new Event(OPEN_TIMER_EVENT));
+        return;
+      }
       if ("insets" in response) {
         applyInsets(response.insets);
         return;

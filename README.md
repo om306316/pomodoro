@@ -403,6 +403,20 @@ Controls avoid system icons, cutouts and the keyboard. Entering fullscreen
 Focus Mode hides the bars until you exit; swipe from an edge to reveal them
 temporarily.
 
+On the Timer screen, tap **Enable alerts** and allow Android notifications.
+Start a timer and press Home, switch apps or lock the screen to see a silent
+countdown. Tap it to return to Timer. Returning to the app, pausing or resetting
+removes the running notification. To turn alerts off, use **Settings →
+Notifications**. Android's notification channel and lock screen settings still
+apply.
+
+Long-press the home screen, choose **Widgets → FocusFlow timer** and drag it
+into place. Resize it horizontally for a larger clock. The widget works without
+notification permission and shows the phase and time left, not your category or
+account. Android counts down to the stored deadline without a background service.
+If exact alarms are restricted, the end alert and widget refresh may be delayed.
+The in-app timer handles session history and auto-starts when it next runs.
+
 To rebuild, set `JAVA_HOME` (JDK 21 or 25) and `ANDROID_HOME` (SDK Platform 36,
 Build Tools 36.0.0) and put Gradle 9.1.0 on `PATH`. Run `npm ci` and sign in
 to the Firebase CLI. In PowerShell at the repo root, download the two SDK

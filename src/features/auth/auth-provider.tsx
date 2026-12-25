@@ -131,6 +131,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(next ? toAuthUser(next) : null);
       setStatus(next ? "signed-in" : "signed-out");
       if (next) void syncProfile(next);
+      else if (isAndroid) {
+        void androidRequest({ action: "clearTimer" }).catch((error: unknown) =>
+          console.error("FocusFlow: could not clear the Android timer", error),
+        );
+      }
     });
   }, []);
 

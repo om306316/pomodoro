@@ -1,6 +1,7 @@
 "use client";
 
 import { MotionConfig } from "motion/react";
+import { useRouter } from "next/navigation";
 import { ThemeProvider, useTheme } from "next-themes";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
@@ -10,7 +11,7 @@ import { AuthProvider } from "@/features/auth/auth-provider";
 import { THEME_STORAGE_KEY } from "@/features/settings/appearance";
 import { useAppearance, useEffectiveMotion } from "@/features/settings/appearance-store";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { androidRequest, isAndroid } from "@/lib/android";
+import { androidRequest, isAndroid, OPEN_TIMER_EVENT } from "@/lib/android";
 
 const toastOffset = isAndroid
   ? {
@@ -38,6 +39,16 @@ function ThemeSync() {
   return null;
 }
 
+function AndroidNavigation() {
+  const router = useRouter();
+  useEffect(() => {
+    const open = () => router.push("/timer/");
+    window.addEventListener(OPEN_TIMER_EVENT, open);
+    return () => window.removeEventListener(OPEN_TIMER_EVENT, open);
+  }, [router]);
+  return null;
+}
+
 function MotionPolicy({ children }: { children: ReactNode }) {
   const motion = useEffectiveMotion();
   return (
@@ -56,6 +67,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       storageKey={THEME_STORAGE_KEY}
       disableTransitionOnChange
     >
+      {isAndroid && <AndroidNavigation />}
       <ThemeSync />
       <LivingAuroraBackground />
       <MotionPolicy>

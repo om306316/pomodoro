@@ -35,3 +35,22 @@ it("updates CSS and portaled menus from the latest Android physical insets", asy
   expect(style.getPropertyValue("--safe-bottom")).toBe("0px");
   expect(style.getPropertyValue("--safe-left")).toBe("50px");
 });
+
+it("routes a notification or widget tap without swallowing an outstanding request", async () => {
+  vi.stubEnv("NEXT_PUBLIC_ANDROID", "true");
+  const port = { postMessage: vi.fn(), onmessage: vi.fn() };
+  vi.stubGlobal("FocusFlowAndroid", port);
+  const { androidRequest, OPEN_TIMER_EVENT } = await import("./android");
+  const open = vi.fn();
+  window.addEventListener(OPEN_TIMER_EVENT, open, { once: true });
+  const request = androidRequest({ action: "permission", running: true });
+  const { id } = JSON.parse(port.postMessage.mock.calls[0][0]);
+  port.onmessage(
+    new MessageEvent("message", { data: JSON.stringify({ openTimer: true }) }),
+  );
+  expect(open).toHaveBeenCalledOnce();
+  port.onmessage(
+    new MessageEvent("message", { data: JSON.stringify({ id, value: "granted" }) }),
+  );
+  await expect(request).resolves.toBe("granted");
+});

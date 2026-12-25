@@ -20,8 +20,10 @@ import { showBrowserNotification } from "@/features/notifications/browser";
 import { isSelectable, pathTo } from "@/features/categories/tree";
 import { useSettings } from "@/features/settings/settings-provider";
 import { recordTimerSession } from "@/features/sessions/repository";
+import { isAndroid } from "@/lib/android";
 import { formatDuration } from "@/lib/format";
 import { requireFirebase } from "@/lib/firebase/client";
+import { syncAndroidTimer } from "./android-timer";
 import { useTimerNow } from "./clock";
 import * as engine from "./engine";
 import { PHASE_LABEL, formatClock } from "./format";
@@ -87,6 +89,11 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 
   const [store] = useState(() => new TimerStore(user.uid, { config, snapshotCategory }));
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
+
+  const alerts = settingsLoading ? undefined : settings.notifications.browser;
+  useEffect(() => {
+    if (isAndroid) return syncAndroidTimer(store, alerts);
+  }, [store, alerts]);
 
   useEffect(() => {
     store.setEnv({ config, snapshotCategory });

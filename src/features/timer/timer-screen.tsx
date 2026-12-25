@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Coffee, Maximize2, X } from "lucide-react";
+import { Bell, BellOff, CheckCircle2, Coffee, Maximize2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -10,7 +10,9 @@ import { Button } from "@/components/ui/button";
 import { useCategories } from "@/features/categories/categories-provider";
 import { isSelectable } from "@/features/categories/tree";
 import { TimerHourglass } from "@/features/hourglass/hourglass";
+import { useNotifications } from "@/features/notifications/use-notifications";
 import { enterFullscreen } from "@/hooks/use-fullscreen";
+import { isAndroid } from "@/lib/android";
 import { formatDuration } from "@/lib/format";
 import { EASE_OUT_SOFT } from "@/lib/motion";
 import { useCategoryPath } from "./category-picker";
@@ -207,6 +209,29 @@ function EndsAt({ state }: { state: TimerState }) {
   return <>{planned}</>;
 }
 
+function AndroidAlerts() {
+  const { enabled, permission, setEnabled, openSettings } = useNotifications({
+    running: true,
+  });
+  const Icon = enabled ? Bell : BellOff;
+  return (
+    <Button
+      variant="ghost"
+      className="mr-auto h-8 rounded-full bg-[var(--glass-bg)] px-3 lg:h-9"
+      aria-pressed={enabled}
+      aria-label="Android notifications"
+      title="Show time left when you leave the app and notify when the timer ends"
+      disabled={permission === "unsupported"}
+      onClick={() =>
+        permission === "denied" ? openSettings() : void setEnabled(!enabled)
+      }
+    >
+      <Icon aria-hidden="true" />
+      {enabled ? "Alerts on" : "Enable alerts"}
+    </Button>
+  );
+}
+
 export function TimerScreen() {
   const router = useRouter();
   const state = useTimerState();
@@ -225,6 +250,7 @@ export function TimerScreen() {
           without scrolling; the ring takes whatever height the other rows leave. */}
       <div className="grid items-start gap-x-8 gap-y-4 max-lg:gap-y-3 lg:-mb-10 lg:h-[calc(var(--timer-height)_-_var(--app-banner-h)_-_4rem)] lg:min-h-[30rem] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_minmax(0,1fr)] xl:gap-x-12">
         <div className="flex justify-end max-lg:-mt-4 lg:col-start-2 lg:row-start-1">
+          {isAndroid && <AndroidAlerts />}
           <Button
             variant="ghost"
             className="h-8 rounded-full border-brand/45 bg-[var(--glass-bg)] px-3.5 text-foreground shadow-[0_8px_28px_-14px_var(--brand)] backdrop-blur-xl hover:border-brand/80 lg:h-9 lg:px-4 [&_svg]:text-brand"
